@@ -5,6 +5,13 @@ All notable changes to **SheetDrill** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-11-26
+
+### Added
+- **Excel 365 Practice Exam 4 (`practice_exam_4`):** Added 7 clean-room projects (35 new tasks, expanding the bank to **160 tasks across 32 projects**) covering offset CSV import (`A4`), deleting and renaming sheets, Print Headings & Columns to Repeat at Left (`$A:$A`), Page Layout view & custom Zoom (`85%`), `mailto:` email hyperlinks, Custom `00000` number format, `Accent1` / `Good` Cell Styles, Center/Middle alignment & Shrink to Fit, Between / Text-that-Contains / Bottom 10% Conditional Formatting, Sparklines with Low Point / Markers / First & Last Points, 3-level sorting, `SUMIF`/`COUNTIF` wildcards, nested `IF` & `IF(NOT(...))`, stepped `SEQUENCE(8,1,100,25)`, Shift-Cells-Up partial deletion, 2-D Area & XY Scatter charts, moving a chart to an existing worksheet, removing chart Legends, and appending rows to an Excel Table.
+- **Grader & UI Enhancements:** Added `sheet_absent`, `no_charts`, `cell_align_and_style`, `legend_absent`, `print_headings`, `print_title_cols`, `center_vertical`, `margin_top`/`bottom`, `zoom`, `custom_contains`, `between`/`containsText`/`bottom`/`percent` CF rules, and `table` `min_rows`; added `NOT` highlighting and a 5th accent color in the launcher.
+- **Live-Excel 160-Task Verification:** Extended `tests/test_live_excel_roundtrip.py` to solve and verify all 160/160 tasks through real Microsoft Excel 365 COM.
+
 ## [1.1.1] - 2026-11-26
 
 ### Added

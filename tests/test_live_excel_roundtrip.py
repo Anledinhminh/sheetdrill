@@ -539,6 +539,163 @@ def _solve_e3_p7(app, wb, _proj_dir: Path) -> None:
     wb.RemoveDocumentInformation(8)
 
 
+def _solve_e4_p1(app, wb, proj_dir: Path) -> None:
+    # T1: Import P1_Restock.csv starting at Receiving!A4
+    ws_rec = wb.Sheets("Receiving")
+    qt = ws_rec.QueryTables.Add(Connection=f"TEXT;{proj_dir / 'P1_Restock.csv'}", Destination=ws_rec.Range("A4"))
+    qt.TextFileParseType = 1
+    qt.TextFileCommaDelimiter = True
+    qt.Refresh(BackgroundQuery=False)
+    qt.Delete()
+    # T2: Delete TempNotes & rename SheetOld -> ArchiveLog
+    wb.Sheets("TempNotes").Delete()
+    wb.Sheets("SheetOld").Name = "ArchiveLog"
+    # T3: Print Headings & Print Title Cols $A:$A
+    ws_inv = wb.Sheets("Inventory")
+    ws_inv.PageSetup.PrintHeadings = True
+    ws_inv.PageSetup.PrintTitleColumns = "$A:$A"
+    # T4: Page Layout view & Zoom 85%
+    ws_inv.Activate()
+    app.ActiveWindow.View = 3  # xlPageLayoutView
+    app.ActiveWindow.Zoom = 85
+    # T5: Email hyperlink on Summary!B3
+    ws_sum = wb.Sheets("Summary")
+    ws_sum.Hyperlinks.Add(Anchor=ws_sum.Range("B3"), Address="mailto:ops@northport.example")
+
+
+def _solve_e4_p2(app, wb, _proj_dir: Path) -> None:
+    ws = wb.Sheets("Patients")
+    # T1: Custom 00000 format
+    ws.Range("A2:A11").NumberFormatLocal = "00000"
+    # T2: Accent1 + Center + Middle
+    ws.Range("A1:F1").Style = "Accent1"
+    ws.Range("A1:F1").HorizontalAlignment = -4108
+    ws.Range("A1:F1").VerticalAlignment = -4108
+    # T3: Between 30 and 60 CF
+    ws.Range("D2:D11").FormatConditions.Add(1, 1, "30", "60")
+    # T4: Text contains 'Urgent'
+    ws.Range("E2:E11").FormatConditions.Add(9, None, None, None, "Urgent", 0)
+    # T5: Line Sparklines with Low Point & Markers
+    ws_v = wb.Sheets("Vitals")
+    ws_v.Activate()
+    sg = ws_v.Range("F2:F9").SparklineGroups.Add(1, "B2:E9")
+    sg.Points.Lowpoint.Visible = True
+    sg.Points.Markers.Visible = True
+
+
+def _solve_e4_p3(app, wb, _proj_dir: Path) -> None:
+    ws = wb.Sheets("Catalog")
+    # T1: Table BookTbl with TableStyleDark2
+    lo = ws.ListObjects.Add(1, ws.Range("A1:F13"), None, 1)
+    lo.Name = "BookTbl"
+    lo.TableStyle = "TableStyleDark2"
+    # T2: 3-level sort
+    lo.Sort.SortFields.Clear()
+    lo.Sort.SortFields.Add(ws.Range("C2:C13"), 0, 1)
+    lo.Sort.SortFields.Add(ws.Range("D2:D13"), 0, 1)
+    lo.Sort.SortFields.Add(ws.Range("E2:E13"), 0, 2)
+    lo.Sort.Header = 1
+    lo.Sort.Apply()
+    # T3: Total Row MIN in E14 and SUM in F14
+    lo.ShowTotals = True
+    lo.ListColumns(5).TotalsCalculation = 5  # xlTotalsCalculationMin
+    lo.ListColumns(6).TotalsCalculation = 1  # xlTotalsCalculationSum
+    # T4 & T5: Wildcard SUMIF & COUNTIF
+    ws_k = wb.Sheets("KPIs")
+    ws_k.Range("B2").Formula = '=SUMIF(Catalog!B2:B13,"Guide*",Catalog!F2:F13)'
+    ws_k.Range("B3").Formula = '=COUNTIF(Catalog!B2:B13,"*Python*")'
+
+
+def _solve_e4_p4(app, wb, _proj_dir: Path) -> None:
+    ws = wb.Sheets("Tickets")
+    # T1: Nested IF
+    ws.Range("E2:E11").Formula = '=IF(D2>=500,"VIP",IF(D2>=200,"Plus","Basic"))'
+    # T2: IF(NOT(...))
+    ws.Range("F2:F11").Formula = '=IF(NOT(C2="Cancelled"),"Active","Closed")'
+    # T3: Stepped SEQUENCE
+    wb.Sheets("BatchIDs").Range("A2").Formula2 = "=SEQUENCE(8,1,100,25)"
+    # T4: COUNTIFS range
+    wb.Sheets("Summary").Range("B2").Formula = '=COUNTIFS(Tickets!D2:D11,">=150",Tickets!D2:D11,"<=450")'
+    # T5: Delete A4:C4 shift up
+    wb.Sheets("Archive").Range("A4:C4").Delete(-4162)
+
+
+def _solve_e4_p5(app, wb, _proj_dir: Path) -> None:
+    ws_l = wb.Sheets("Lines")
+    # T1: CONCAT(A2:C2)
+    ws_l.Range("E2:E9").Formula2 = "=CONCAT(A2:C2)"
+    # T2: Named ranges + SUMIF
+    wb.Names.Add("PlantList", "=Lines!$A$2:$A$9")
+    wb.Names.Add("LineOutput", "=Lines!$D$2:$D$9")
+    wb.Sheets("Summary").Range("B2").Formula = '=SUMIF(PlantList,"P1",LineOutput)'
+    # T3: Bottom 10% + Clear LegacyCF
+    top_cf = wb.Sheets("Quality").Range("B2:B16").FormatConditions.AddTop10()
+    top_cf.TopBottom = 0  # xlTop10Bottom
+    top_cf.Percent = True
+    wb.Sheets("LegacyCF").Range("A2:D10").FormatConditions.Delete()
+    # T4: Transpose Rates!A1:D2 -> Summary!A5
+    wb.Sheets("Rates").Range("A1:D2").Copy()
+    wb.Sheets("Summary").Range("A5").PasteSpecial(-4104, -4142, False, True)
+    app.CutCopyMode = False
+    # T5: Center H/V + Top/Bottom margins 0.5 in
+    ps = ws_l.PageSetup
+    ps.CenterHorizontally = True
+    ps.CenterVertically = True
+    ps.TopMargin = app.InchesToPoints(0.5)
+    ps.BottomMargin = app.InchesToPoints(0.5)
+
+
+def _solve_e4_p6(app, wb, _proj_dir: Path) -> None:
+    # T1: 2-D Area chart on Output
+    ws_o = wb.Sheets("Output")
+    co1 = ws_o.ChartObjects().Add(200, 50, 380, 260)
+    ch1 = co1.Chart
+    ch1.ChartType = 1  # xlArea
+    ch1.SetSourceData(ws_o.Range("A1:C7"))
+    ch1.HasTitle = True
+    ch1.ChartTitle.Text = "Monthly Clean Energy"
+    ch1.HasLegend = True
+    ch1.Legend.Position = -4160  # xlLegendPositionTop
+    # T2: XY Scatter chart on Efficiency
+    ws_e = wb.Sheets("Efficiency")
+    co2 = ws_e.ChartObjects().Add(200, 50, 380, 260)
+    ch2 = co2.Chart
+    ch2.ChartType = -4169  # xlXYScatter
+    ch2.SetSourceData(ws_e.Range("A1:B9"))
+    ch2.HasTitle = True
+    ch2.ChartTitle.Text = "Temp vs Efficiency"
+    # T3 & T4: Move chart from DraftChart -> Dashboard, remove legend & set Alt Text
+    ch3 = wb.Sheets("DraftChart").ChartObjects(1).Chart
+    ch3.Location(2, "Dashboard")  # xlLocationAsObject
+    co_d = wb.Sheets("Dashboard").ChartObjects(1)
+    co_d.Chart.HasLegend = False
+    co_d.ShapeRange.AlternativeText = "Annual grid storage capacity"
+    # T5: Line Sparklines with First Point & Last Point
+    ws_o.Activate()
+    sg = ws_o.Range("D2:D7").SparklineGroups.Add(1, "B2:C7")
+    sg.Points.Firstpoint.Visible = True
+    sg.Points.Lastpoint.Visible = True
+
+
+def _solve_e4_p7(app, wb, _proj_dir: Path) -> None:
+    # T1: Append DL-11 to DealTbl
+    ws_d = wb.Sheets("Deals")
+    ws_d.Range("A12:E12").Value = ("DL-11", "APAC", "Cloud", 42000, "Won")
+    ws_d.ListObjects("DealTbl").Resize(ws_d.Range("A1:E12"))
+    # T2: Filter Region = 'APAC'
+    ws_d.ListObjects("DealTbl").Range.AutoFilter(2, "APAC")
+    # T3: AVERAGEIF >= 30000
+    ws_ex = wb.Sheets("Executive")
+    ws_ex.Range("B2").Formula = '=AVERAGEIF(Deals!D2:D12,">=30000")'
+    # T4: Good style + Shrink to Fit
+    ws_ex.Range("B2").Style = "Good"
+    ws_ex.Range("A4:B4").ShrinkToFit = True
+    # T5: New sheet Notes at end + Description property
+    ws_n = wb.Sheets.Add(None, wb.Sheets(wb.Sheets.Count))
+    ws_n.Name = "Notes"
+    wb.BuiltinDocumentProperties("Comments").Value = "Q4 Executive Review"
+
+
 SOLVERS = {
     "e1_p1": _solve_e1_p1,
     "e1_p2": _solve_e1_p2,
@@ -561,6 +718,13 @@ SOLVERS = {
     "e3_p5": _solve_e3_p5,
     "e3_p6": _solve_e3_p6,
     "e3_p7": _solve_e3_p7,
+    "e4_p1": _solve_e4_p1,
+    "e4_p2": _solve_e4_p2,
+    "e4_p3": _solve_e4_p3,
+    "e4_p4": _solve_e4_p4,
+    "e4_p5": _solve_e4_p5,
+    "e4_p6": _solve_e4_p6,
+    "e4_p7": _solve_e4_p7,
     "sr_p1": _solve_sr_p1,
     "sr_p2": _solve_sr_p2,
     "sr_p3": _solve_sr_p3,
@@ -620,10 +784,10 @@ class TestLiveExcelRoundTrip(unittest.TestCase):
                                 f"{proj['id']} {task_res['task_id']}: {task_res['details']}"
                             )
 
-            self.assertEqual(total_tasks, 125)
+            self.assertEqual(total_tasks, 160)
             self.assertEqual(
                 total_passed,
-                125,
+                160,
                 "Live Excel round-trip failures:\n" + "\n".join(failures),
             )
         finally:

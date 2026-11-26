@@ -459,6 +459,9 @@ def _match_chart_spec(charts: List[Dict[str, Any]], spec: dict) -> Tuple[bool, s
         if "legend_pos" in spec and ch["legend_pos"] != spec["legend_pos"]:
             ok = False
             err.append(f"legend position is '{ch['legend_pos']}', expected '{spec['legend_pos']}'")
+        if spec.get("legend_absent") and ch["legend_pos"] is not None:
+            ok = False
+            err.append(f"legend is still visible (position '{ch['legend_pos']}'), expected removed")
         if "alt_text" in spec:
             if _norm_str(spec["alt_text"]).lower() not in _norm_str(ch["alt_text"]).lower():
                 ok = False
@@ -514,6 +517,12 @@ def _check_single(
         if s in wb_f.sheetnames:
             return True, f"Worksheet '{s}' exists."
         return False, f"Worksheet '{s}' was not found."
+
+    if ctype == "sheet_absent":
+        s = spec["sheet"]
+        if s not in wb_f.sheetnames:
+            return True, f"Worksheet '{s}' was removed."
+        return False, f"Worksheet '{s}' still exists in the workbook."
 
     if ctype == "sheet_index":
         s = spec["sheet"]
@@ -764,6 +773,10 @@ def _check_single(
             min_c, _min_r, max_c, _max_r = range_boundaries(tbl.ref)
             if (max_c - min_c + 1) < spec["min_cols"]:
                 return False, f"Table '{name}' has {max_c - min_c + 1} columns, expected at least {spec['min_cols']}."
+        if "min_rows" in spec:
+            _min_c, min_r, _max_c, max_r = range_boundaries(tbl.ref)
+            if (max_r - min_r + 1) < spec["min_rows"]:
+                return False, f"Table '{name}' spans {max_r - min_r + 1} rows, expected at least {spec['min_rows']}."
         if "has_column" in spec:
             min_c, min_r, max_c, _max_r = range_boundaries(tbl.ref)
             hdrs = [
@@ -993,12 +1006,34 @@ def _check_single(
                 raw_pt = _get_defined_name_from_xml(zf, wb_f.sheetnames, s, "_xlnm.Print_Titles") or ""
                 if exp_ptr not in _norm_ref(raw_pt):
                     return False, f"Print Title Rows on '{s}' is '{ws.print_title_rows}', expected '${spec['print_title_rows']}'."
+        if "print_title_cols" in spec:
+            ptc = _norm_ref(str(ws.print_title_cols or ""))
+            exp_ptc = _norm_ref(spec["print_title_cols"])
+            if exp_ptc not in ptc:
+                raw_pt = _get_defined_name_from_xml(zf, wb_f.sheetnames, s, "_xlnm.Print_Titles") or ""
+                if exp_ptc not in _norm_ref(raw_pt):
+                    return False, f"Print Title Columns on '{s}' is '{ws.print_title_cols}', expected '${spec['print_title_cols']}'."
         if spec.get("print_gridlines"):
             if not ws.print_options.gridLines:
                 return False, f"Print Gridlines is not checked on '{s}'."
+        if spec.get("print_headings"):
+            if not ws.print_options.headings:
+                return False, f"Print Headings is not checked on '{s}'."
         if spec.get("center_horizontal"):
             if not ws.print_options.horizontalCentered:
                 return False, f"Center Horizontally on page is not checked on '{s}'."
+        if spec.get("center_vertical"):
+            if not ws.print_options.verticalCentered:
+                return False, f"Center Vertically on page is not checked on '{s}'."
+        margin_tol = float(spec.get("margin_tol", 0.12))
+        if "margin_top" in spec:
+            mt = ws.page_margins.top
+            if mt is None or abs(float(mt) - float(spec["margin_top"])) > margin_tol:
+                return False, f"Top margin on '{s}' is {mt}, expected {spec['margin_top']} in."
+        if "margin_bottom" in spec:
+            mb = ws.page_margins.bottom
+            if mb is None or abs(float(mb) - float(spec["margin_bottom"])) > margin_tol:
+                return False, f"Bottom margin on '{s}' is {mb}, expected {spec['margin_bottom']} in."
         return True, f"Page setup verified on '{s}'."
 
     if ctype == "footer_check":
@@ -1052,6 +1087,13 @@ def _check_single(
             actual_view = (sv.view if sv and sv.view else "") or (xml_sv.attrib.get("view", "") if xml_sv is not None else "")
             if actual_view.lower() != spec["view"].lower():
                 return False, f"Worksheet view on '{s}' is '{actual_view or 'normal'}', expected '{spec['view']}'."
+        if "zoom" in spec:
+            raw_zoom = (sv.zoomScale if sv and sv.zoomScale is not None else None)
+            if raw_zoom is None and xml_sv is not None and xml_sv.attrib.get("zoomScale", "").isdigit():
+                raw_zoom = int(xml_sv.attrib["zoomScale"])
+            actual_zoom = 100 if raw_zoom is None else int(raw_zoom)
+            if actual_zoom != int(spec["zoom"]):
+                return False, f"Zoom on '{s}' is {actual_zoom}%, expected {spec['zoom']}%."
         return True, f"Worksheet view settings verified on '{s}'."
 
     if ctype == "col_width":
@@ -1198,7 +1240,47 @@ def _check_single(
                 fl = fmt.lower()
                 if not ("m" in fl and "d" in fl and "y" in fl) or "mmmm" in fl or "dddd" in fl:
                     return False, f"{s}!{coord} number format is '{fmt}', expected Short Date format."
+            elif kind == "custom_contains":
+                if spec["pattern"] not in fmt:
+                    return False, f"{s}!{coord} number format is '{fmt}', expected pattern containing '{spec['pattern']}'."
         return True, f"Number format ({kind}) verified on '{s}'."
+
+    if ctype == "cell_align_and_style":
+        s = spec["sheet"]
+        if s not in wb_f.sheetnames:
+            return False, f"Worksheet '{s}' not found."
+        ws = wb_f[s]
+        for coord in spec["cells"]:
+            c = ws[coord]
+            al = c.alignment
+            if "horizontal" in spec:
+                actual_h = (al.horizontal or "").lower() if al else ""
+                if actual_h != spec["horizontal"].lower():
+                    return False, f"{s}!{coord} horizontal alignment is '{actual_h or 'general'}', expected '{spec['horizontal']}'."
+            if "vertical" in spec:
+                actual_v = (al.vertical or "").lower() if al else ""
+                if actual_v != spec["vertical"].lower():
+                    return False, f"{s}!{coord} vertical alignment is '{actual_v or 'bottom'}', expected '{spec['vertical']}'."
+            if "shrink_to_fit" in spec:
+                actual_stf = bool(al and al.shrink_to_fit)
+                if actual_stf != bool(spec["shrink_to_fit"]):
+                    return False, f"{s}!{coord} Shrink to Fit is {actual_stf}, expected {spec['shrink_to_fit']}."
+            if "style_contains" in spec:
+                st = str(c.style or "")
+                norm_exp = re.sub(r"\s+", "", spec["style_contains"]).lower()
+                norm_st = re.sub(r"\s+", "", st).lower()
+                if norm_exp not in norm_st:
+                    fg = str(c.fill.fgColor.rgb or "").upper() if c.fill and c.fill.fgColor and c.fill.fgColor.rgb else ""
+                    fc = str(c.font.color.rgb or "").upper() if c.font and c.font.color and c.font.color.rgb else ""
+                    has_fill = bool(c.fill and c.fill.fill_type == "solid")
+                    hallmark_ok = False
+                    if norm_exp == "good" and has_fill and ("C6EFCE" in fg or "006100" in fc):
+                        hallmark_ok = True
+                    elif norm_exp == "accent1" and has_fill:
+                        hallmark_ok = True
+                    if not hallmark_ok:
+                        return False, f"{s}!{coord} style is '{st}', expected '{spec['style_contains']}'."
+        return True, f"Alignment and cell style verified on '{s}'."
 
     if ctype == "unmerged_and_indent":
         s = spec["sheet"]
@@ -1303,9 +1385,18 @@ def _check_single(
                     continue
                 if "rank" in spec and int(getattr(rule, "rank", None) or 10) != int(spec["rank"]):
                     continue
-                if "formula_contains" in spec:
-                    f_str = " ".join(str(x) for x in (rule.formula or []))
-                    if spec["formula_contains"] not in f_str:
+                if "bottom" in spec and bool(getattr(rule, "bottom", False)) != bool(spec["bottom"]):
+                    continue
+                if "percent" in spec and bool(getattr(rule, "percent", False)) != bool(spec["percent"]):
+                    continue
+                f_str = " ".join(str(x) for x in (rule.formula or []))
+                if "formula_contains" in spec and spec["formula_contains"] not in f_str:
+                    continue
+                if "formulas_contain" in spec and not all(tok in f_str for tok in spec["formulas_contain"]):
+                    continue
+                if "text" in spec:
+                    r_txt = str(getattr(rule, "text", "") or "").lower()
+                    if spec["text"].lower() not in r_txt and spec["text"].lower() not in f_str.lower():
                         continue
                 matched_cells |= cf_cells
         if exp_cells and exp_cells.issubset(matched_cells):
@@ -1337,13 +1428,22 @@ def _check_single(
                         continue
                     if "rank" in spec and int(sub.attrib.get("rank", "10")) != int(spec["rank"]):
                         continue
-                    if "formula_contains" in spec:
-                        f_vals = [
-                            (f_el.text or "")
-                            for f_el in sub
-                            if f_el.tag.split("}")[-1] in ("formula", "f")
-                        ]
-                        if spec["formula_contains"] not in " ".join(f_vals):
+                    if "bottom" in spec and (sub.attrib.get("bottom") == "1") != bool(spec["bottom"]):
+                        continue
+                    if "percent" in spec and (sub.attrib.get("percent") == "1") != bool(spec["percent"]):
+                        continue
+                    f_vals = " ".join(
+                        (f_el.text or "")
+                        for f_el in sub
+                        if f_el.tag.split("}")[-1] in ("formula", "f")
+                    )
+                    if "formula_contains" in spec and spec["formula_contains"] not in f_vals:
+                        continue
+                    if "formulas_contain" in spec and not all(tok in f_vals for tok in spec["formulas_contain"]):
+                        continue
+                    if "text" in spec:
+                        r_txt = sub.attrib.get("text", "").lower()
+                        if spec["text"].lower() not in r_txt and spec["text"].lower() not in f_vals.lower():
                             continue
                     xml_matched_cells |= cf_cells
             if exp_cells and exp_cells.issubset(xml_matched_cells):
@@ -1398,6 +1498,14 @@ def _check_single(
                 continue
             if spec.get("high_point") and elem.attrib.get("high") != "1":
                 continue
+            if spec.get("low_point") and elem.attrib.get("low") != "1":
+                continue
+            if spec.get("first_point") and elem.attrib.get("first") != "1":
+                continue
+            if spec.get("last_point") and elem.attrib.get("last") != "1":
+                continue
+            if spec.get("markers") and elem.attrib.get("markers") != "1":
+                continue
             if spec.get("negative_points") and elem.attrib.get("negative") != "1":
                 continue
             for sub in elem.iter():
@@ -1417,6 +1525,16 @@ def _check_single(
             return False, f"Worksheet '{s}' not found."
         charts = _extract_charts_for_sheet(zf, sx)
         return _match_chart_spec(charts, spec)
+
+    if ctype == "no_charts":
+        s = spec["sheet"]
+        sx = sheet_xml_map.get(s)
+        if not sx:
+            return False, f"Worksheet '{s}' not found."
+        charts = _extract_charts_for_sheet(zf, sx)
+        if charts:
+            return False, f"{len(charts)} chart(s) still remain on '{s}'."
+        return True, f"No charts remain on '{s}'."
 
     if ctype == "chart_anywhere":
         all_charts: List[Dict[str, Any]] = []

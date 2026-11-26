@@ -148,6 +148,7 @@ class TrainerBackend:
         if (
             not (self.template_dir / "exam1" / "P1_Adventure_Tours.xlsx").exists()
             or not (self.template_dir / "exam3" / "P1_Retail_Ops.xlsx").exists()
+            or not (self.template_dir / "exam4" / "P1_Warehouse_Ops.xlsx").exists()
         ):
             logger.info("Starter templates missing; generating clean-room workbooks...")
             generate_all(self.template_dir)

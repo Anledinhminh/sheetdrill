@@ -711,8 +711,8 @@
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Practice Bank</div>
-        <div id="kpi-bank-tasks" class="kpi-val">125 Tasks</div>
-        <div id="kpi-bank-sub" class="kpi-sub">25 projects &bull; MO-210 D1&ndash;D5</div>
+        <div id="kpi-bank-tasks" class="kpi-val">160 Tasks</div>
+        <div id="kpi-bank-sub" class="kpi-sub">32 projects &bull; MO-210 D1&ndash;D5</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Passing Target</div>
@@ -934,7 +934,7 @@
 <div id="toast" class="toast hidden"></div>
 
 <script>
-const CARD_ACCENTS = ['#10b981', '#0ea5e9', '#8b5cf6', '#f59e0b'];
+const CARD_ACCENTS = ['#10b981', '#0ea5e9', '#8b5cf6', '#ec4899', '#f59e0b'];
 
 const ICON_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>';
 const ICON_CROSS = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
@@ -1028,7 +1028,7 @@ function escapeHtml(s) {
   }[c]));
 }
 
-const PROMPT_TOKEN_RE = /=(?:[A-Za-z0-9_$!:(),<>=+\-*/.\[\]@]|"[^"]*")+|(?<!\w)'([^']+)'(?!\w)|(?<!\w)(?:[A-Za-z][A-Za-z0-9_]*!)?(?:\$?[A-Z]{1,2}\$?\d+(?::\$?[A-Z]{1,2}\$?\d+)?|\$\d+:\$\d+)(?!\w)|\b(?:SUMIFS|COUNTIFS|AVERAGEIFS|SUMIF|COUNTIF|AVERAGEIF|COUNTBLANK|COUNTA|COUNT|AVERAGE|SUM|MAX|MIN|IF|AND|OR|LEFT|RIGHT|MID|UPPER|LOWER|PROPER|TRIM|LEN|CONCAT|TEXTJOIN|SEQUENCE|UNIQUE|SORT|RANDBETWEEN|SUBTOTAL)\b/g;
+const PROMPT_TOKEN_RE = /=(?:[A-Za-z0-9_$!:(),<>=+\-*/.\[\]@]|"[^"]*")+|(?<!\w)'([^']+)'(?!\w)|(?<!\w)(?:[A-Za-z][A-Za-z0-9_]*!)?(?:\$?[A-Z]{1,2}\$?\d+(?::\$?[A-Z]{1,2}\$?\d+)?|\$\d+:\$\d+)(?!\w)|\b(?:SUMIFS|COUNTIFS|AVERAGEIFS|SUMIF|COUNTIF|AVERAGEIF|COUNTBLANK|COUNTA|COUNT|AVERAGE|SUM|MAX|MIN|IF|AND|OR|NOT|LEFT|RIGHT|MID|UPPER|LOWER|PROPER|TRIM|LEN|CONCAT|TEXTJOIN|SEQUENCE|UNIQUE|SORT|RANDBETWEEN|SUBTOTAL)\b/g;
 
 function formatPrompt(text) {
   const src = String(text ?? '');
@@ -1056,7 +1056,7 @@ function formatPrompt(text) {
       out += `<span class="hl-fn">${escapeHtml(trimmed)}</span>${escapeHtml(tail)}`;
     } else if (m[1] !== undefined) {
       out += `<span class="hl-str">${escapeHtml(m[1])}</span>`;
-    } else if (/^(?:SUMIFS|COUNTIFS|AVERAGEIFS|SUMIF|COUNTIF|AVERAGEIF|COUNTBLANK|COUNTA|COUNT|AVERAGE|SUM|MAX|MIN|IF|AND|OR|LEFT|RIGHT|MID|UPPER|LOWER|PROPER|TRIM|LEN|CONCAT|TEXTJOIN|SEQUENCE|UNIQUE|SORT|RANDBETWEEN|SUBTOTAL)$/.test(raw)) {
+    } else if (/^(?:SUMIFS|COUNTIFS|AVERAGEIFS|SUMIF|COUNTIF|AVERAGEIF|COUNTBLANK|COUNTA|COUNT|AVERAGE|SUM|MAX|MIN|IF|AND|OR|NOT|LEFT|RIGHT|MID|UPPER|LOWER|PROPER|TRIM|LEN|CONCAT|TEXTJOIN|SEQUENCE|UNIQUE|SORT|RANDBETWEEN|SUBTOTAL)$/.test(raw)) {
       out += `<span class="hl-fn">${escapeHtml(raw)}</span>`;
     } else if (/^(?:Q[1-4]|T[1-5])$/.test(raw)) {
       out += escapeHtml(raw);

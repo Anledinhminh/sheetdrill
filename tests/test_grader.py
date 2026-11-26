@@ -437,6 +437,57 @@ class TestGrader(unittest.TestCase):
         wb.close()
         self.assertTrue(grade_single_task(p3, 4, wf3)["passed"])
 
+    def test_exam4_new_check_types_and_open_xml_extensions(self) -> None:
+        from openpyxl.styles import Alignment
+
+        exam4 = next(e for e in EXAMS if e["id"] == "practice_exam_4")
+        # 1) P1: sheet_absent, sheet_exists, print_headings, print_title_cols, pageLayout+zoom, mailto
+        p1 = exam4["projects"][0]
+        wf1 = Path(self._tmp.name) / "e4_p1_solved.xlsx"
+        shutil.copy2(self.tpl_dir / p1["workbook"], wf1)
+        wb = openpyxl.load_workbook(wf1)
+        wb.remove(wb["TempNotes"])
+        wb["SheetOld"].title = "ArchiveLog"
+        wb["Inventory"].print_options.headings = True
+        wb["Inventory"].print_title_cols = "A:A"
+        wb["Inventory"].views.sheetView[0].view = "pageLayout"
+        wb["Inventory"].views.sheetView[0].zoomScale = 85
+        wb["Summary"]["B3"].hyperlink = "mailto:ops@northport.example"
+        wb.save(wf1)
+        wb.close()
+        res1 = grade_project(p1, wf1)
+        self.assertEqual([t["task_id"] for t in res1["tasks"] if t["passed"]], ["T2", "T3", "T4", "T5"])
+
+        # 2) P2: custom_contains, cell_align_and_style
+        p2 = exam4["projects"][1]
+        wf2 = Path(self._tmp.name) / "e4_p2_solved.xlsx"
+        shutil.copy2(self.tpl_dir / p2["workbook"], wf2)
+        wb = openpyxl.load_workbook(wf2)
+        for r in range(2, 12):
+            wb["Patients"][f"A{r}"].number_format = "00000"
+        for col in ("A", "B", "C", "D", "E", "F"):
+            wb["Patients"][f"{col}1"].style = "Accent1"
+            wb["Patients"][f"{col}1"].alignment = Alignment(horizontal="center", vertical="center")
+        wb.save(wf2)
+        wb.close()
+        res2 = grade_project(p2, wf2)
+        self.assertEqual([t["task_id"] for t in res2["tasks"] if t["passed"]], ["T1", "T2"])
+
+        # 3) P7: Good style + shrink_to_fit + Notes last + description
+        p7 = exam4["projects"][6]
+        wf7 = Path(self._tmp.name) / "e4_p7_solved.xlsx"
+        shutil.copy2(self.tpl_dir / p7["workbook"], wf7)
+        wb = openpyxl.load_workbook(wf7)
+        wb["Executive"]["B2"].style = "Good"
+        wb["Executive"]["A4"].alignment = Alignment(shrink_to_fit=True)
+        wb["Executive"]["B4"].alignment = Alignment(shrink_to_fit=True)
+        wb.create_sheet("Notes")
+        wb.properties.description = "Q4 Executive Review"
+        wb.save(wf7)
+        wb.close()
+        res7 = grade_project(p7, wf7)
+        self.assertEqual([t["task_id"] for t in res7["tasks"] if t["passed"]], ["T4", "T5"])
+
 
 if __name__ == "__main__":
     unittest.main()

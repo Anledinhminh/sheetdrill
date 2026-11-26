@@ -13,7 +13,7 @@ from sheetdrill.catalog import DOMAINS, EXAMS
 
 class TestCatalog(unittest.TestCase):
     def test_exam_counts_and_unique_ids(self) -> None:
-        self.assertEqual(len(EXAMS), 4)
+        self.assertEqual(len(EXAMS), 5)
         exam_ids = [e["id"] for e in EXAMS]
         self.assertEqual(len(exam_ids), len(set(exam_ids)))
 
@@ -34,12 +34,12 @@ class TestCatalog(unittest.TestCase):
                     self.assertTrue(len(task["help_steps"]) >= 1)
                     self.assertTrue(len(task["checks"]) >= 1)
 
-        self.assertEqual(len(project_ids), 25)
+        self.assertEqual(len(project_ids), 32)
         self.assertEqual(len(project_ids), len(set(project_ids)))
-        self.assertEqual(total_tasks, 125)
+        self.assertEqual(total_tasks, 160)
 
     def test_all_five_domains_covered_in_full_exams(self) -> None:
-        for exam in EXAMS[:3]:
+        for exam in EXAMS[:4]:
             domains_seen = {
                 task["domain"]
                 for proj in exam["projects"]

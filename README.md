@@ -20,11 +20,12 @@
 
 - **Real Microsoft Excel Integration (Windows):** Automatically launches your locally installed Microsoft Excel, opens each project workbook, forces recalculation before grading, and snaps Excel cleanly above the compact bottom exam bar.
 - **Frameless Native-Feel UI:** Runs offline in Microsoft Edge or Google Chrome `--app` mode with Compact/Expand height presets, 1-click **Snap**, optional **Pin on Top**, custom in-app dialogs, and syntax-highlighted task prompts.
-- **125 Original Clean-Room Practice Tasks (4 Sets, 25 Projects):**
+- **160 Original Clean-Room Practice Tasks (5 Sets, 32 Projects):**
   1. **Excel 365 Practice Exam 1** — 7 Projects, 35 Tasks, 50 min (Domains 1–5)
   2. **Excel 365 Practice Exam 2** — 7 Projects, 35 Tasks, 50 min (Domains 1–5)
   3. **Excel 365 Practice Exam 3** — 7 Projects, 35 Tasks, 50 min (Domains 1–5)
-  4. **Skill Review: High-Trap MO-210 Edge Cases** — 4 Projects, 20 Tasks, 35 min (focused drill on high-risk mistakes)
+  4. **Excel 365 Practice Exam 4** — 7 Projects, 35 Tasks, 50 min (Domains 1–5)
+  5. **Skill Review: High-Trap MO-210 Edge Cases** — 4 Projects, 20 Tasks, 35 min (focused drill on high-risk mistakes)
 - **Training Mode & Testing Mode:**
   - *Training Mode:* Step-by-step Solution Guide, instant single-task **Check Task** & per-project **Grade Project** diagnostics, **Go to Sheet** focus jump, click-to-copy string pills, regional formula separator hints, and pauseable timer.
   - *Testing Mode:* Strict countdown timer, scaled score out of **1000** (passing threshold `700`), 5-Domain performance breakdown, dashboard Domain Readiness tracking, and standalone HTML Score Reports exported to `reports/`.
@@ -122,7 +123,7 @@ python -m sheetdrill --port 8765 --debug   # Fixed port + verbose logs
 python -m unittest discover -s tests -v
 ```
 
-*(Optional on Windows with Microsoft Excel installed — solves and grades all 125 tasks through real Excel COM:)*
+*(Optional on Windows with Microsoft Excel installed — solves and grades all 160 tasks through real Excel COM:)*
 
 ```powershell
 $env:SHEETDRILL_LIVE_EXCEL="1"

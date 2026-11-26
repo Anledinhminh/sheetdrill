@@ -2552,6 +2552,884 @@ EXAMS: list[dict] = [
         ],
     },
     # =========================================================================
+    # PRACTICE EXAM 4 — 7 Projects x 5 Tasks = 35 Tasks (50 minutes)
+    # =========================================================================
+    {
+        "id": "practice_exam_4",
+        "title": "Excel 365 Practice Exam 4",
+        "subtitle": "Full MO-210 Simulation • 7 Projects • 35 Tasks",
+        "duration_minutes": 50,
+        "passing_score": 700,
+        "description": (
+            "Fourth full-length MO-210 exam covering advanced nuances: offset CSV import, sheet deletion/rename, "
+            "Print Headings & Column Titles, Page Layout & Zoom, Custom 00000 & Between/ContainsText CF, "
+            "3-level sort, wildcards, nested IF/NOT, Area & Scatter charts, move chart to existing sheet, and table append."
+        ),
+        "projects": [
+            {
+                "id": "e4_p1",
+                "title": "Project 1: NorthPort Warehouse Ops",
+                "workbook": "exam4/P1_Warehouse_Ops.xlsx",
+                "extra_files": ["exam4/P1_Restock.csv"],
+                "overview": (
+                    "Prepare warehouse receiving and inventory workbooks for NorthPort. Import CSV records "
+                    "below a title banner, clean up obsolete worksheets, configure print headings and repeating "
+                    "left columns, adjust Page Layout zoom, and add an email hyperlink."
+                ),
+                "tasks": [
+                    _task(
+                        "T1",
+                        "D1",
+                        "On the 'Receiving' worksheet, import the comma-delimited data from 'P1_Restock.csv' "
+                        "(in the Project Folder) starting at cell A4, keeping headers in Row 4.",
+                        [
+                            "Select 'Receiving' and click cell A4.",
+                            "Go to Data > From Text/CSV > select 'P1_Restock.csv' > Import.",
+                            "Confirm Comma delimiter > Load > Load To... > Existing worksheet: =$A$4.",
+                        ],
+                        [
+                            {
+                                "type": "data_import",
+                                "sheet": "Receiving",
+                                "min_rows": 6,
+                                "min_cols": 4,
+                                "expected_tokens": ["WH-201", "Pallet Jack", "WH-205"],
+                                "desc": "CSV data from P1_Restock.csv imported into 'Receiving'",
+                            },
+                            {
+                                "type": "cells_exact",
+                                "sheet": "Receiving",
+                                "expected": {"A4": "ItemCode", "A5": "WH-201", "A9": "WH-205"},
+                                "desc": "Imported data begins at Receiving!A4 with headers in Row 4",
+                            },
+                        ],
+                    ),
+                    _task(
+                        "T2",
+                        "D1",
+                        "Delete the worksheet named 'TempNotes' and rename the 'SheetOld' worksheet to 'ArchiveLog'.",
+                        [
+                            "Right-click the 'TempNotes' worksheet tab > Delete.",
+                            "Double-click (or right-click > Rename) the 'SheetOld' tab and type ArchiveLog.",
+                        ],
+                        [
+                            {
+                                "type": "sheet_absent",
+                                "sheet": "TempNotes",
+                                "desc": "'TempNotes' worksheet deleted",
+                            },
+                            {
+                                "type": "sheet_exists",
+                                "sheet": "ArchiveLog",
+                                "desc": "'SheetOld' renamed to 'ArchiveLog'",
+                            },
+                        ],
+                    ),
+                    _task(
+                        "T3",
+                        "D1",
+                        "On the 'Inventory' worksheet, enable Print Headings (row numbers and column letters) "
+                        "and configure Column A ($A:$A) to repeat at the left of every printed page.",
+                        [
+                            "Select 'Inventory' > Page Layout > Sheet Options > under Headings, check 'Print'.",
+                            "Open Page Layout > Print Titles > in 'Columns to repeat at left', enter $A:$A > OK.",
+                        ],
+                        [
+                            {
+                                "type": "page_setup",
+                                "sheet": "Inventory",
+                                "print_headings": True,
+                                "print_title_cols": "A:A",
+                                "desc": "'Inventory' prints Headings and repeats Column A on left",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T4",
+                        "D1",
+                        "Switch the 'Inventory' worksheet to Page Layout view and set the worksheet Zoom to 85%.",
+                        [
+                            "Select 'Inventory' > View > Workbook Views > Page Layout.",
+                            "Go to View > Zoom > Custom: 85 > OK (or drag the bottom-right zoom slider to 85%).",
+                        ],
+                        [
+                            {
+                                "type": "sheet_view",
+                                "sheet": "Inventory",
+                                "view": "pageLayout",
+                                "zoom": 85,
+                                "desc": "'Inventory' is in Page Layout view at 85% zoom",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T5",
+                        "D1",
+                        "On the 'Summary' worksheet, add an email hyperlink to cell B3 linking to "
+                        "'mailto:ops@northport.example'.",
+                        [
+                            "Select cell B3 on 'Summary' and press Ctrl+K (Insert > Link).",
+                            "Select 'E-mail Address' on the left, type ops@northport.example, and click OK.",
+                        ],
+                        [
+                            {
+                                "type": "hyperlink",
+                                "sheet": "Summary",
+                                "cell": "B3",
+                                "target_contains": "ops@northport.example",
+                                "desc": "Email hyperlink in Summary!B3 points to ops@northport.example",
+                            }
+                        ],
+                    ),
+                ],
+            },
+            {
+                "id": "e4_p2",
+                "title": "Project 2: ClearView Clinic Scheduling",
+                "workbook": "exam4/P2_Clinic_Schedule.xlsx",
+                "extra_files": [],
+                "overview": (
+                    "Standardize patient scheduling logs for ClearView Clinic. Apply leading-zero custom codes, "
+                    "align and style column headers, highlight wait-time and urgency thresholds with conditional "
+                    "formatting, and visualize vitals with Sparkline Markers."
+                ),
+                "tasks": [
+                    _task(
+                        "T1",
+                        "D2",
+                        "On the 'Patients' worksheet, apply a Custom number format of '00000' to cells A2:A11 "
+                        "so all patient codes display with 5 digits (e.g., 00412).",
+                        [
+                            "Select A2:A11 on 'Patients' and press Ctrl+1.",
+                            "On the Number tab, choose Custom, enter 00000 in Type, and click OK.",
+                        ],
+                        [
+                            {
+                                "type": "number_format",
+                                "sheet": "Patients",
+                                "cells": ["A2", "A4", "A11"],
+                                "kind": "custom_contains",
+                                "pattern": "00000",
+                                "desc": "Patients!A2:A11 formatted with Custom pattern '00000'",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T2",
+                        "D2",
+                        "On the 'Patients' worksheet, set Horizontal alignment to Center, Vertical alignment to "
+                        "Middle, and apply the 'Accent1' Cell Style to cells A1:F1.",
+                        [
+                            "Select A1:F1 on 'Patients'.",
+                            "On Home > Styles > Cell Styles, choose 'Accent1'.",
+                            "In Home > Alignment, click Center and Middle Align.",
+                        ],
+                        [
+                            {
+                                "type": "cell_align_and_style",
+                                "sheet": "Patients",
+                                "cells": ["A1", "D1", "F1"],
+                                "horizontal": "center",
+                                "vertical": "center",
+                                "style_contains": "Accent1",
+                                "desc": "Patients!A1:F1 centered horizontally/vertically with Accent1 style",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T3",
+                        "D2",
+                        "On the 'Patients' worksheet, apply a Highlight Cells Conditional Formatting rule to "
+                        "cells D2:D11 for values Between 30 and 60.",
+                        [
+                            "Select D2:D11 on 'Patients'.",
+                            "Go to Home > Conditional Formatting > Highlight Cells Rules > Between...",
+                            "Enter 30 and 60, choose any preset format, and click OK.",
+                        ],
+                        [
+                            {
+                                "type": "conditional_formatting",
+                                "sheet": "Patients",
+                                "range": "D2:D11",
+                                "rule_type": "cellIs",
+                                "operator": "between",
+                                "formulas_contain": ["30", "60"],
+                                "desc": "Between 30 and 60 Conditional Formatting applied to Patients!D2:D11",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T4",
+                        "D2",
+                        "On the 'Patients' worksheet, apply a Highlight Cells Conditional Formatting rule to "
+                        "cells E2:E11 for Text that Contains 'Urgent'.",
+                        [
+                            "Select E2:E11 on 'Patients'.",
+                            "Go to Home > Conditional Formatting > Highlight Cells Rules > Text that Contains...",
+                            "Type Urgent and click OK.",
+                        ],
+                        [
+                            {
+                                "type": "conditional_formatting",
+                                "sheet": "Patients",
+                                "range": "E2:E11",
+                                "rule_type": "containsText",
+                                "text": "Urgent",
+                                "desc": "Text that Contains 'Urgent' Conditional Formatting applied to Patients!E2:E11",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T5",
+                        "D2",
+                        "On the 'Vitals' worksheet, insert Line Sparklines in cells F2:F9 using data from B2:E9, "
+                        "and enable both 'Low Point' and 'Markers'.",
+                        [
+                            "Select F2:F9 on 'Vitals' > Insert > Sparklines > Line.",
+                            "Data Range: B2:E9, Location Range: $F$2:$F$9 > OK.",
+                            "On the Sparkline tab (Show group), check both 'Low Point' and 'Markers'.",
+                        ],
+                        [
+                            {
+                                "type": "sparkline",
+                                "sheet": "Vitals",
+                                "spark_type": "line",
+                                "location": "F2:F9",
+                                "low_point": True,
+                                "markers": True,
+                                "desc": "Line Sparklines in Vitals!F2:F9 with Low Point and Markers enabled",
+                            }
+                        ],
+                    ),
+                ],
+            },
+            {
+                "id": "e4_p3",
+                "title": "Project 3: PineStreet Bookstore Catalog",
+                "workbook": "exam4/P3_Bookstore_Catalog.xlsx",
+                "extra_files": [],
+                "overview": (
+                    "Organize the PineStreet Bookstore catalog. Convert the catalog into a dark-styled Excel Table, "
+                    "perform a 3-level sort, configure Min and Sum in the Total Row, and use wildcard criteria "
+                    "with SUMIF and COUNTIF."
+                ),
+                "tasks": [
+                    _task(
+                        "T1",
+                        "D3",
+                        "On the 'Catalog' worksheet, convert A1:F13 into an Excel Table named 'BookTbl' and "
+                        "apply 'Table Style Dark 2' (TableStyleDark2).",
+                        [
+                            "Select A1:F13 on 'Catalog' > Insert > Table > OK.",
+                            "On Table Design, rename the table to BookTbl and select Table Style Dark 2.",
+                        ],
+                        [
+                            {
+                                "type": "table_style",
+                                "sheet": "Catalog",
+                                "name": "BookTbl",
+                                "style_name": "TableStyleDark2",
+                                "desc": "Table 'BookTbl' created on 'Catalog' with TableStyleDark2",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T2",
+                        "D3",
+                        "Sort the 'BookTbl' table by three levels: 'Genre' (A to Z), then 'Format' (A to Z), "
+                        "and then 'Price' (Largest to Smallest).",
+                        [
+                            "Click inside BookTbl > Data > Sort.",
+                            "Level 1: Genre (A to Z). Add Level: Format (A to Z). Add Level: Price (Largest to Smallest) > OK.",
+                        ],
+                        [
+                            {
+                                "type": "sorted_check",
+                                "sheet": "Catalog",
+                                "start_row": 2,
+                                "end_row": 13,
+                                "keys": [("C", False), ("D", False), ("E", True)],
+                                "desc": "BookTbl sorted by Genre (A-Z), Format (A-Z), then Price (Descending)",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T3",
+                        "D3",
+                        "Enable the Total Row on 'BookTbl', set cell E14 (Price) to calculate MIN, and "
+                        "set cell F14 (Sold) to calculate SUM.",
+                        [
+                            "Click inside BookTbl > Table Design > check 'Total Row'.",
+                            "Click E14 and choose Min; click F14 and choose Sum.",
+                        ],
+                        [
+                            {
+                                "type": "table_total_row",
+                                "sheet": "Catalog",
+                                "name": "BookTbl",
+                                "total_cell": "E14",
+                                "subtotal_code": "105",
+                                "expected_value": 18,
+                                "tol": 0.1,
+                                "desc": "BookTbl Total Row E14 uses MIN (= 18)",
+                            },
+                            {
+                                "type": "table_total_row",
+                                "sheet": "Catalog",
+                                "name": "BookTbl",
+                                "total_cell": "F14",
+                                "subtotal_code": "109",
+                                "expected_value": 1160,
+                                "tol": 1.0,
+                                "desc": "BookTbl Total Row F14 uses SUM (= 1,160)",
+                            },
+                        ],
+                    ),
+                    _task(
+                        "T4",
+                        "D4",
+                        "On the 'KPIs' worksheet, in cell B2, use SUMIF with a wildcard to calculate total Sold "
+                        "(Catalog!F2:F13) for titles (Catalog!B2:B13) that begin with 'Guide' ('Guide*').",
+                        [
+                            "Select B2 on 'KPIs'.",
+                            "Enter =SUMIF(Catalog!B2:B13,\"Guide*\",Catalog!F2:F13).",
+                        ],
+                        [
+                            {
+                                "type": "cell_formula",
+                                "sheet": "KPIs",
+                                "cell": "B2",
+                                "must_contain": ["SUMIF", "*"],
+                                "expected_value": 370,
+                                "tol": 0.5,
+                                "desc": "KPIs!B2 uses SUMIF wildcard 'Guide*' returning 370",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T5",
+                        "D4",
+                        "On the 'KPIs' worksheet, in cell B3, use COUNTIF with wildcards to count how many "
+                        "book titles in Catalog!B2:B13 contain the word 'Python' ('*Python*').",
+                        [
+                            "Select B3 on 'KPIs'.",
+                            "Enter =COUNTIF(Catalog!B2:B13,\"*Python*\").",
+                        ],
+                        [
+                            {
+                                "type": "cell_formula",
+                                "sheet": "KPIs",
+                                "cell": "B3",
+                                "must_contain": ["COUNTIF", "*"],
+                                "expected_value": 4,
+                                "tol": 0.01,
+                                "desc": "KPIs!B3 uses COUNTIF wildcard '*Python*' returning 4",
+                            }
+                        ],
+                    ),
+                ],
+            },
+            {
+                "id": "e4_p4",
+                "title": "Project 4: Starlight Event Ticketing",
+                "workbook": "exam4/P4_Event_Tickets.xlsx",
+                "extra_files": [],
+                "overview": (
+                    "Process ticket sales for Starlight Events. Build nested IF tiers and NOT logic, "
+                    "generate a stepped SEQUENCE of batch IDs, count mid-range spends with COUNTIFS, and "
+                    "delete specific cells shifting up without disturbing adjacent notes."
+                ),
+                "tasks": [
+                    _task(
+                        "T1",
+                        "D4",
+                        "On the 'Tickets' worksheet, in cells E2:E11, enter a nested IF formula that displays "
+                        "'VIP' if Spend (D2) >= 500, 'Plus' if D2 >= 200, and 'Basic' otherwise.",
+                        [
+                            "Select E2 on 'Tickets'.",
+                            "Enter =IF(D2>=500,\"VIP\",IF(D2>=200,\"Plus\",\"Basic\")) and fill down through E11.",
+                        ],
+                        [
+                            {
+                                "type": "range_formula",
+                                "sheet": "Tickets",
+                                "cells": ["E2", "E3", "E4", "E11"],
+                                "must_contain": ["IF"],
+                                "expected_values": ["VIP", "Basic", "Plus", "VIP"],
+                                "desc": "Tickets!E2:E11 uses nested IF returning VIP/Plus/Basic",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T2",
+                        "D4",
+                        "On the 'Tickets' worksheet, in cells F2:F11, use IF and NOT to display 'Active' if "
+                        "Status (C2) is NOT 'Cancelled', and 'Closed' otherwise.",
+                        [
+                            "Select F2 on 'Tickets'.",
+                            "Enter =IF(NOT(C2=\"Cancelled\"),\"Active\",\"Closed\") and fill down through F11.",
+                        ],
+                        [
+                            {
+                                "type": "range_formula",
+                                "sheet": "Tickets",
+                                "cells": ["F2", "F3", "F7", "F11"],
+                                "must_contain": ["IF", "NOT"],
+                                "expected_values": ["Active", "Closed", "Closed", "Active"],
+                                "desc": "Tickets!F2:F11 uses IF(NOT(...)) returning Active/Closed",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T3",
+                        "D2",
+                        "On the 'BatchIDs' worksheet, in cell A2, use SEQUENCE to generate 8 rows of numbers "
+                        "starting at 100 and incrementing by 25 (100, 125, ..., 275).",
+                        [
+                            "Select A2 on 'BatchIDs'.",
+                            "Enter =SEQUENCE(8,1,100,25) and press Enter.",
+                        ],
+                        [
+                            {
+                                "type": "cell_formula",
+                                "sheet": "BatchIDs",
+                                "cell": "A2",
+                                "must_contain": ["SEQUENCE"],
+                                "expected_value": 100,
+                                "tol": 0.01,
+                                "desc": "BatchIDs!A2 uses SEQUENCE(8,1,100,25)",
+                            },
+                            {
+                                "type": "cells_exact",
+                                "sheet": "BatchIDs",
+                                "expected": {"A2": 100, "A5": 175, "A9": 275},
+                                "desc": "BatchIDs!A2:A9 spills stepped numbers 100..275",
+                            },
+                        ],
+                    ),
+                    _task(
+                        "T4",
+                        "D4",
+                        "On the 'Summary' worksheet, in cell B2, use COUNTIFS to count how many ticket orders "
+                        "in Tickets!D2:D11 have Spend >= 150 AND <= 450.",
+                        [
+                            "Select B2 on 'Summary'.",
+                            "Enter =COUNTIFS(Tickets!D2:D11,\">=150\",Tickets!D2:D11,\"<=450\").",
+                        ],
+                        [
+                            {
+                                "type": "cell_formula",
+                                "sheet": "Summary",
+                                "cell": "B2",
+                                "must_contain": ["COUNTIFS"],
+                                "expected_value": 5,
+                                "tol": 0.01,
+                                "desc": "Summary!B2 uses COUNTIFS returning 5 orders in [150, 450]",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T5",
+                        "D2",
+                        "On the 'Archive' worksheet, delete ONLY cells A4:C4 and shift cells Up "
+                        "(do NOT delete the entire row, so Column E notes remain intact).",
+                        [
+                            "Select A4:C4 on 'Archive'.",
+                            "Right-click the selection > Delete... > Shift cells up > OK.",
+                        ],
+                        [
+                            {
+                                "type": "cells_exact",
+                                "sheet": "Archive",
+                                "expected": {"A4": "AR-4", "A5": "AR-5", "A6": None, "E4": "Keep-3"},
+                                "desc": "Archive!A4:C4 deleted shifting up while Column E notes remain intact",
+                            }
+                        ],
+                    ),
+                ],
+            },
+            {
+                "id": "e4_p5",
+                "title": "Project 5: IronPeak Manufacturing KPIs",
+                "workbook": "exam4/P5_Manufacturing_KPIs.xlsx",
+                "extra_files": [],
+                "overview": (
+                    "Consolidate production line metrics for IronPeak Manufacturing. Concatenate codes across "
+                    "columns, sum output via named ranges, apply Bottom 10% and clear legacy conditional formatting, "
+                    "transpose a rate table, and configure print centering and margins."
+                ),
+                "tasks": [
+                    _task(
+                        "T1",
+                        "D4",
+                        "On the 'Lines' worksheet, in cells E2:E9, use CONCAT on the range A2:C2 (=CONCAT(A2:C2)) "
+                        "to join Plant, Line, and Shift into a single code.",
+                        [
+                            "Select E2 on 'Lines'.",
+                            "Enter =CONCAT(A2:C2) and fill down through E9.",
+                        ],
+                        [
+                            {
+                                "type": "range_formula",
+                                "sheet": "Lines",
+                                "cells": ["E2", "E3", "E9"],
+                                "must_contain": ["CONCAT"],
+                                "expected_values": ["P1L1D", "P2L1N", "P1L4D"],
+                                "desc": "Lines!E2:E9 uses CONCAT(A2:C2) returning combined codes",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T2",
+                        "D4",
+                        "On the 'Lines' worksheet, name A2:A9 'PlantList' and D2:D9 'LineOutput'. "
+                        "Then on 'Summary' in cell B2, enter =SUMIF(PlantList,\"P1\",LineOutput).",
+                        [
+                            "Select Lines!A2:A9 > type PlantList in Name Box > Enter.",
+                            "Select Lines!D2:D9 > type LineOutput in Name Box > Enter.",
+                            "On 'Summary', select B2 and enter =SUMIF(PlantList,\"P1\",LineOutput).",
+                        ],
+                        [
+                            {
+                                "type": "named_range",
+                                "name": "PlantList",
+                                "sheet": "Lines",
+                                "range": "A2:A9",
+                                "desc": "Named range 'PlantList' points to Lines!A2:A9",
+                            },
+                            {
+                                "type": "named_range",
+                                "name": "LineOutput",
+                                "sheet": "Lines",
+                                "range": "D2:D9",
+                                "desc": "Named range 'LineOutput' points to Lines!D2:D9",
+                            },
+                            {
+                                "type": "cell_formula",
+                                "sheet": "Summary",
+                                "cell": "B2",
+                                "must_contain": ["SUMIF", "PLANTLIST", "LINEOUTPUT"],
+                                "expected_value": 2000.0,
+                                "tol": 1.0,
+                                "desc": "Summary!B2 uses SUMIF with named ranges returning 2,000",
+                            },
+                        ],
+                    ),
+                    _task(
+                        "T3",
+                        "D2",
+                        "On the 'Quality' worksheet, apply a Bottom 10% Conditional Formatting rule to B2:B16. "
+                        "Then on the 'LegacyCF' worksheet, clear all Conditional Formatting rules from A2:D10.",
+                        [
+                            "On 'Quality', select B2:B16 > Home > Conditional Formatting > Top/Bottom Rules > Bottom 10%... > OK.",
+                            "Switch to 'LegacyCF', select A2:D10 > Home > Conditional Formatting > Clear Rules > Clear Rules from Selected Cells.",
+                        ],
+                        [
+                            {
+                                "type": "conditional_formatting",
+                                "sheet": "Quality",
+                                "range": "B2:B16",
+                                "rule_type": "top10",
+                                "bottom": True,
+                                "percent": True,
+                                "desc": "Bottom 10% Conditional Formatting applied to Quality!B2:B16",
+                            },
+                            {
+                                "type": "no_conditional_formatting",
+                                "sheet": "LegacyCF",
+                                "range": "A2:D10",
+                                "desc": "Conditional Formatting cleared from LegacyCF!A2:D10",
+                            },
+                        ],
+                    ),
+                    _task(
+                        "T4",
+                        "D2",
+                        "Copy cells A1:D2 on the 'Rates' worksheet and paste them transposed into A5:B8 "
+                        "on the 'Summary' worksheet.",
+                        [
+                            "On 'Rates', select A1:D2 and press Ctrl+C.",
+                            "On 'Summary', select A5 > Home > Paste dropdown > Transpose.",
+                        ],
+                        [
+                            {
+                                "type": "cells_exact",
+                                "sheet": "Summary",
+                                "expected": {"A5": "ShiftA", "B5": 45, "A8": "ShiftD", "B8": 55},
+                                "desc": "Rates!A1:D2 pasted transposed into Summary!A5:B8",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T5",
+                        "D1",
+                        "On the 'Lines' worksheet, configure Page Setup to Center Horizontally AND Vertically, "
+                        "and set Top and Bottom margins to 0.5 inches.",
+                        [
+                            "Select 'Lines' > Page Layout > Margins > Custom Margins...",
+                            "Set Top: 0.5 and Bottom: 0.5, check both Horizontally and Vertically, then click OK.",
+                        ],
+                        [
+                            {
+                                "type": "page_setup",
+                                "sheet": "Lines",
+                                "center_horizontal": True,
+                                "center_vertical": True,
+                                "margin_top": 0.5,
+                                "margin_bottom": 0.5,
+                                "desc": "'Lines' centered horizontally/vertically with 0.5 in top/bottom margins",
+                            }
+                        ],
+                    ),
+                ],
+            },
+            {
+                "id": "e4_p6",
+                "title": "Project 6: AeroGrid Energy Trends",
+                "workbook": "exam4/P6_Energy_Charts.xlsx",
+                "extra_files": [],
+                "overview": (
+                    "Build specialized clean-energy charts for AeroGrid. Create a 2-D Area chart and an "
+                    "XY (Scatter) chart, move a chart onto an existing Dashboard worksheet, remove its legend "
+                    "and set Alt Text, and highlight First/Last Sparkline points."
+                ),
+                "tasks": [
+                    _task(
+                        "T1",
+                        "D5",
+                        "On the 'Output' worksheet, create a 2-D Area chart from A1:C7, set its title to "
+                        "'Monthly Clean Energy', and place the Legend at the Top.",
+                        [
+                            "Select A1:C7 on 'Output' > Insert > Line or Area Chart > 2-D Area.",
+                            "Change title to Monthly Clean Energy, click '+' > Legend arrow > Top.",
+                        ],
+                        [
+                            {
+                                "type": "chart",
+                                "sheet": "Output",
+                                "chart_type": "area",
+                                "title": "Monthly Clean Energy",
+                                "legend_pos": "t",
+                                "desc": "2-D Area chart titled 'Monthly Clean Energy' with Top Legend on 'Output'",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T2",
+                        "D5",
+                        "On the 'Efficiency' worksheet, create an XY (Scatter) chart from A1:B9 and set its "
+                        "title to 'Temp vs Efficiency'.",
+                        [
+                            "Select A1:B9 on 'Efficiency' > Insert > Insert Scatter (X, Y) Chart > Scatter.",
+                            "Change the chart title to Temp vs Efficiency.",
+                        ],
+                        [
+                            {
+                                "type": "chart",
+                                "sheet": "Efficiency",
+                                "chart_type": "scatter",
+                                "title": "Temp vs Efficiency",
+                                "desc": "XY (Scatter) chart titled 'Temp vs Efficiency' on 'Efficiency'",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T3",
+                        "D5",
+                        "Move the existing chart on the 'DraftChart' worksheet as an object into the existing "
+                        "'Dashboard' worksheet.",
+                        [
+                            "Click the chart on 'DraftChart' > Chart Design > Move Chart.",
+                            "Select 'Object in:', choose Dashboard from the dropdown, and click OK.",
+                        ],
+                        [
+                            {
+                                "type": "chart",
+                                "sheet": "Dashboard",
+                                "title": "Grid Storage Capacity",
+                                "desc": "Chart moved to 'Dashboard' worksheet",
+                            },
+                            {
+                                "type": "no_charts",
+                                "sheet": "DraftChart",
+                                "desc": "No charts remain on 'DraftChart'",
+                            },
+                        ],
+                    ),
+                    _task(
+                        "T4",
+                        "D5",
+                        "On the 'Dashboard' worksheet, remove (hide) the Legend from the moved chart and set "
+                        "its Alt Text description to 'Annual grid storage capacity'.",
+                        [
+                            "Click the chart on 'Dashboard' > click '+' (Chart Elements) > uncheck Legend.",
+                            "Right-click the chart border > View Alt Text > enter Annual grid storage capacity.",
+                        ],
+                        [
+                            {
+                                "type": "chart",
+                                "sheet": "Dashboard",
+                                "legend_absent": True,
+                                "alt_text": "Annual grid storage capacity",
+                                "desc": "Dashboard chart legend removed and Alt Text set",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T5",
+                        "D2",
+                        "On the 'Output' worksheet, insert Line Sparklines in D2:D7 from B2:C7 and enable "
+                        "both 'First Point' and 'Last Point'.",
+                        [
+                            "Select D2:D7 on 'Output' > Insert > Sparklines > Line.",
+                            "Data Range: B2:C7, Location Range: $D$2:$D$7 > OK.",
+                            "On the Sparkline tab, check 'First Point' and 'Last Point'.",
+                        ],
+                        [
+                            {
+                                "type": "sparkline",
+                                "sheet": "Output",
+                                "spark_type": "line",
+                                "location": "D2:D7",
+                                "first_point": True,
+                                "last_point": True,
+                                "desc": "Line Sparklines in Output!D2:D7 with First Point and Last Point enabled",
+                            }
+                        ],
+                    ),
+                ],
+            },
+            {
+                "id": "e4_p7",
+                "title": "Project 7: Meridian Global Sales Review",
+                "workbook": "exam4/P7_Global_Sales.xlsx",
+                "extra_files": [],
+                "overview": (
+                    "Finalize the Q4 executive sales workbook for Meridian Global. Append a new deal record to "
+                    "an existing table, filter by region, compute conditional deal averages, apply Good style "
+                    "and Shrink to Fit, and add a Notes sheet and workbook description."
+                ),
+                "tasks": [
+                    _task(
+                        "T1",
+                        "D3",
+                        "On the 'Deals' worksheet, add a new row immediately below 'DealTbl' (in A12:E12) with "
+                        "values: DealID='DL-11', Region='APAC', Product='Cloud', Amount=42000, Stage='Won' "
+                        "(so DealTbl expands to A1:E12).",
+                        [
+                            "Click A12 on 'Deals' and enter DL-11, then APAC in B12, Cloud in C12, 42000 in D12, Won in E12.",
+                            "Verify DealTbl automatically expanded to include Row 12.",
+                        ],
+                        [
+                            {
+                                "type": "table",
+                                "sheet": "Deals",
+                                "name": "DealTbl",
+                                "min_rows": 12,
+                                "desc": "DealTbl expanded to at least 12 rows (A1:E12)",
+                            },
+                            {
+                                "type": "cells_exact",
+                                "sheet": "Deals",
+                                "expected": {"A12": "DL-11", "B12": "APAC", "D12": 42000, "E12": "Won"},
+                                "desc": "Deals!A12:E12 contains the appended DL-11 record",
+                            },
+                        ],
+                    ),
+                    _task(
+                        "T2",
+                        "D3",
+                        "On the 'Deals' worksheet, filter the 'DealTbl' table to display ONLY rows where "
+                        "Region is 'APAC'.",
+                        [
+                            "Click the filter dropdown on the 'Region' header (B1).",
+                            "Uncheck '(Select All)', check ONLY 'APAC', and click OK.",
+                        ],
+                        [
+                            {
+                                "type": "filter_active",
+                                "sheet": "Deals",
+                                "filter_value": "APAC",
+                                "desc": "DealTbl filtered to show only Region = 'APAC'",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T3",
+                        "D4",
+                        "On the 'Executive' worksheet, in cell B2, use AVERAGEIF to calculate the average "
+                        "Amount in Deals!D2:D12 for deals greater than or equal to 30000.",
+                        [
+                            "Select B2 on 'Executive'.",
+                            "Enter =AVERAGEIF(Deals!D2:D12,\">=30000\") and press Enter.",
+                        ],
+                        [
+                            {
+                                "type": "cell_formula",
+                                "sheet": "Executive",
+                                "cell": "B2",
+                                "must_contain": ["AVERAGEIF"],
+                                "expected_value": 40000.0,
+                                "tol": 1.0,
+                                "desc": "Executive!B2 uses AVERAGEIF for >= 30000 (= 40,000)",
+                            }
+                        ],
+                    ),
+                    _task(
+                        "T4",
+                        "D2",
+                        "On the 'Executive' worksheet, apply the 'Good' Cell Style to cell B2 and enable "
+                        "'Shrink to Fit' on cells A4:B4.",
+                        [
+                            "Select B2 on 'Executive' > Home > Cell Styles > Good.",
+                            "Select A4:B4 > press Ctrl+1 > Alignment tab > check 'Shrink to fit' > OK.",
+                        ],
+                        [
+                            {
+                                "type": "cell_align_and_style",
+                                "sheet": "Executive",
+                                "cells": ["B2"],
+                                "style_contains": "Good",
+                                "desc": "Executive!B2 uses 'Good' cell style",
+                            },
+                            {
+                                "type": "cell_align_and_style",
+                                "sheet": "Executive",
+                                "cells": ["A4", "B4"],
+                                "shrink_to_fit": True,
+                                "desc": "Executive!A4:B4 has Shrink to Fit enabled",
+                            },
+                        ],
+                    ),
+                    _task(
+                        "T5",
+                        "D1",
+                        "Insert a new worksheet named 'Notes' at the very end of the workbook, and set the "
+                        "workbook's Comments (Description) property to 'Q4 Executive Review'.",
+                        [
+                            "Click the '+' button to insert a new sheet, rename it to Notes, and drag it to the last tab position.",
+                            "Go to File > Info > Properties > Show All Properties > enter Q4 Executive Review in Comments.",
+                        ],
+                        [
+                            {
+                                "type": "sheet_index",
+                                "sheet": "Notes",
+                                "index": -1,
+                                "desc": "'Notes' worksheet exists at the end of the workbook",
+                            },
+                            {
+                                "type": "workbook_property",
+                                "prop": "description",
+                                "expected": "Q4 Executive Review",
+                                "desc": "Workbook Comments/Description property is 'Q4 Executive Review'",
+                            },
+                        ],
+                    ),
+                ],
+            },
+        ],
+    },
+    # =========================================================================
     # SKILL REVIEW — High-Trap MO-210 Edge Cases (4 Projects x 5 Tasks = 20 Tasks)
     # =========================================================================
     {

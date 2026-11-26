@@ -44,7 +44,7 @@ class TestServer(unittest.TestCase):
         self.assertEqual(health["app"], "SheetDrill")
 
         catalog = json.loads(urllib.request.urlopen(f"{self.base_url}/api/catalog").read())
-        self.assertEqual(len(catalog["exams"]), 4)
+        self.assertEqual(len(catalog["exams"]), 5)
         self.assertEqual(len(catalog["domains"]), 5)
         self.assertIn("list_separator", catalog)
         self.assertIn("decimal_separator", catalog)

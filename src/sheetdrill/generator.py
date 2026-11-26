@@ -956,6 +956,295 @@ def build_exam3() -> None:
 
 
 # =============================================================================
+# PRACTICE EXAM 4 WORKBOOKS
+# =============================================================================
+def build_exam4() -> None:
+    # --- P1: NorthPort Warehouse Ops ---
+    wb = openpyxl.Workbook()
+    ws_rec = wb.active
+    ws_rec.title = "Receiving"
+    ws_rec["A1"] = "NorthPort Warehouse — Incoming Restock Log"
+    ws_rec["A1"].font = TITLE_FONT
+    ws_rec["A2"] = "Import CSV records starting at cell A4."
+    _autofit(ws_rec)
+
+    ws_inv = wb.create_sheet("Inventory")
+    ws_inv.append(["SKU", "Product", "OnHand", "Location", "ReorderMin", "Supplier"])
+    for i in range(1, 9):
+        ws_inv.append([f"NP-{200+i}", f"Hardware Item {i}", i * 25, f"Bay-{i}", 30, f"Vendor-{i%3+1}"])
+    _style_header(ws_inv, 1, 6)
+    _autofit(ws_inv)
+
+    ws_tmp = wb.create_sheet("TempNotes")
+    ws_tmp["A1"] = "Temporary scratch notes — delete this worksheet."
+    _autofit(ws_tmp)
+
+    ws_old = wb.create_sheet("SheetOld")
+    ws_old.append(["ArchiveDate", "Note"])
+    ws_old.append(["2026-01-01", "Baseline audit archive"])
+    _style_header(ws_old, 1, 2)
+    _autofit(ws_old)
+
+    ws_sum = wb.create_sheet("Summary")
+    ws_sum["A1"] = "NorthPort Operations Summary"
+    ws_sum["A1"].font = TITLE_FONT
+    ws_sum["A3"] = "Operations Email:"
+    ws_sum["B3"] = "ops@northport.example"
+    _autofit(ws_sum)
+    _save(wb, "exam4/P1_Warehouse_Ops.xlsx")
+
+    csv_path = TEMPLATE_DIR / "exam4" / "P1_Restock.csv"
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    csv_path.write_text(
+        "ItemCode,ItemName,Qty,Aisle\n"
+        "WH-201,Pallet Jack,6,A1\n"
+        "WH-202,Safety Vest,40,B3\n"
+        "WH-203,Barcode Scanner,12,C2\n"
+        "WH-204,Stretch Wrap,30,A4\n"
+        "WH-205,Thermal Labels,80,C1\n",
+        encoding="utf-8",
+    )
+
+    # --- P2: ClearView Clinic Scheduling ---
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Patients"
+    ws.append(["PatientCode", "PatientName", "VisitType", "WaitMinutes", "PriorityNote", "Provider"])
+    p_rows = [
+        [412, "Hannah Ward", "Checkup", 25, "Routine", "Dr. Cho"],
+        [1085, "David Cole", "Follow-up", 45, "Urgent Follow-up", "Dr. Patel"],
+        [73, "Chloe Kim", "Lab", 55, "Standard", "Dr. Lin"],
+        [2190, "Ryan Ortiz", "Triage", 18, "Urgent Lab", "Dr. Cho"],
+        [504, "Maya Singh", "Checkup", 35, "Routine", "Dr. Patel"],
+        [88, "Liam Ford", "Consult", 62, "Routine", "Dr. Lin"],
+        [3015, "Sophia Diaz", "Triage", 48, "Urgent Consult", "Dr. Cho"],
+        [619, "Noah Brooks", "Lab", 22, "Standard", "Dr. Patel"],
+        [42, "Ava Meyer", "Checkup", 58, "Routine", "Dr. Lin"],
+        [1540, "Ethan Ross", "Follow-up", 70, "Follow-up", "Dr. Cho"],
+    ]
+    for r in p_rows:
+        ws.append(r)
+    _autofit(ws)
+
+    ws_vit = wb.create_sheet("Vitals")
+    ws_vit.append(["PatientID", "Q1_BP", "Q2_BP", "Q3_BP", "Q4_BP", "Trend"])
+    for idx, vals in enumerate([
+        [118, 122, 119, 121],
+        [130, 128, 134, 126],
+        [114, 112, 116, 115],
+        [140, 136, 132, 129],
+        [120, 124, 122, 125],
+        [116, 118, 115, 117],
+        [135, 138, 131, 133],
+        [122, 119, 121, 120],
+    ], 1):
+        ws_vit.append([f"P-0{idx}"] + vals + [None])
+    _style_header(ws_vit, 1, 6)
+    _autofit(ws_vit)
+    _save(wb, "exam4/P2_Clinic_Schedule.xlsx")
+
+    # --- P3: PineStreet Bookstore Catalog ---
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Catalog"
+    ws.append(["BookID", "Title", "Genre", "Format", "Price", "Sold"])
+    books = [
+        ["BK-01", "Guide to SQL", "Tech", "Paperback", 28, 120],
+        ["BK-02", "Learn Python Fast", "Tech", "Hardcover", 42, 95],
+        ["BK-03", "Alpine Trails", "Travel", "Paperback", 22, 60],
+        ["BK-04", "Guide to Python", "Tech", "Paperback", 34, 140],
+        ["BK-05", "Nordic Baking", "Cooking", "Hardcover", 38, 85],
+        ["BK-06", "Desert Stars", "Travel", "Hardcover", 45, 40],
+        ["BK-07", "Python Data Lab", "Tech", "eBook", 29, 160],
+        ["BK-08", "Guide to Baking", "Cooking", "Paperback", 24, 110],
+        ["BK-09", "Modern Pastry", "Cooking", "Paperback", 26, 75],
+        ["BK-10", "Coastal Walks", "Travel", "Paperback", 19, 90],
+        ["BK-11", "Python Automation", "Tech", "Hardcover", 49, 130],
+        ["BK-12", "Garden Basics", "Lifestyle", "Paperback", 18, 55],
+    ]  # Min Price = 18; Total Sold = 1160; Guide* Sold = 370; *Python* Count = 4
+    for r in books:
+        ws.append(r)
+    _style_header(ws, 1, 6)
+    _autofit(ws)
+
+    ws_k = wb.create_sheet("KPIs")
+    ws_k.append(["Metric", "Value"])
+    _style_header(ws_k, 1, 2)
+    ws_k["A2"] = "Guide Books Sold"
+    ws_k["A3"] = "Python Titles Count"
+    _autofit(ws_k)
+    _save(wb, "exam4/P3_Bookstore_Catalog.xlsx")
+
+    # --- P4: Starlight Event Ticketing ---
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Tickets"
+    ws.append(["OrderID", "Event", "Status", "Spend", "Tier", "ActiveFlag"])
+    t_rows = [
+        ["TK-01", "Gala Night", "Confirmed", 560, None, None],
+        ["TK-02", "Jazz Live", "Cancelled", 180, None, None],
+        ["TK-03", "Tech Summit", "Confirmed", 320, None, None],
+        ["TK-04", "Film Fest", "Confirmed", 120, None, None],
+        ["TK-05", "Symphony", "Confirmed", 640, None, None],
+        ["TK-06", "Food Expo", "Cancelled", 240, None, None],
+        ["TK-07", "Art Show", "Confirmed", 150, None, None],
+        ["TK-08", "Design Conf", "Confirmed", 450, None, None],
+        ["TK-09", "Comedy Hour", "Pending", 90, None, None],
+        ["TK-10", "Opera Gala", "Confirmed", 510, None, None],
+    ]  # [150, 450] count = 5
+    for r in t_rows:
+        ws.append(r)
+    _style_header(ws, 1, 6)
+    _autofit(ws)
+
+    ws_b = wb.create_sheet("BatchIDs")
+    ws_b["A1"] = "BatchCode"
+    _style_header(ws_b, 1, 1)
+    _autofit(ws_b)
+
+    ws_s = wb.create_sheet("Summary")
+    ws_s.append(["Metric", "Value"])
+    _style_header(ws_s, 1, 2)
+    ws_s["A2"] = "Mid-Range Orders (150-450)"
+    _autofit(ws_s)
+
+    ws_a = wb.create_sheet("Archive")
+    ws_a.append(["Code", "Item", "Year", "", "KeepNote"])
+    _style_header(ws_a, 1, 5)
+    for i in range(1, 6):
+        ws_a.append([f"AR-{i}", f"Legacy Event {i}", 2020 + i, None, f"Keep-{i}"])
+    _autofit(ws_a)
+    _save(wb, "exam4/P4_Event_Tickets.xlsx")
+
+    # --- P5: IronPeak Manufacturing KPIs ---
+    wb = openpyxl.Workbook()
+    ws_l = wb.active
+    ws_l.title = "Lines"
+    ws_l.append(["Plant", "Line", "Shift", "Output", "LineCode"])
+    for r in [
+        ["P1", "L1", "D", 420, None],
+        ["P2", "L1", "N", 380, None],
+        ["P1", "L2", "D", 510, None],
+        ["P3", "L1", "D", 290, None],
+        ["P1", "L3", "N", 470, None],
+        ["P2", "L2", "D", 410, None],
+        ["P3", "L2", "N", 350, None],
+        ["P1", "L4", "D", 600, None],
+    ]:  # P1 output sum = 2000
+        ws_l.append(r)
+    _style_header(ws_l, 1, 5)
+    _autofit(ws_l)
+
+    ws_q = wb.create_sheet("Quality")
+    ws_q.append(["SampleID", "Score"])
+    for i, sc in enumerate([94, 88, 72, 96, 81, 68, 91, 85, 79, 98, 75, 89, 92, 65, 84], 1):
+        ws_q.append([f"Q-{i:02d}", sc])
+    _style_header(ws_q, 1, 2)
+    _autofit(ws_q)
+
+    ws_leg = wb.create_sheet("LegacyCF")
+    ws_leg.append(["Col1", "Col2", "Col3", "Col4"])
+    for i in range(1, 10):
+        ws_leg.append([i * 10, i * 20, i * 30, i * 40])
+    _style_header(ws_leg, 1, 4)
+    ws_leg.conditional_formatting.add(
+        "A2:D10",
+        CellIsRule(operator="greaterThan", formula=["0"], fill=PatternFill("solid", fgColor="FFF2CC")),
+    )
+    _autofit(ws_leg)
+
+    ws_r = wb.create_sheet("Rates")
+    ws_r.append(["ShiftA", "ShiftB", "ShiftC", "ShiftD"])
+    ws_r.append([45, 52, 48, 55])
+    _style_header(ws_r, 1, 4)
+    _autofit(ws_r)
+
+    ws_sum = wb.create_sheet("Summary")
+    ws_sum.append(["Metric", "Value"])
+    _style_header(ws_sum, 1, 2)
+    ws_sum["A2"] = "Plant P1 Output"
+    ws_sum["A4"] = "Transposed Shift Rates"
+    ws_sum["A4"].font = BOLD_FONT
+    _autofit(ws_sum)
+    _save(wb, "exam4/P5_Manufacturing_KPIs.xlsx")
+
+    # --- P6: AeroGrid Energy Trends ---
+    wb = openpyxl.Workbook()
+    ws_out = wb.active
+    ws_out.title = "Output"
+    ws_out.append(["Month", "Solar_MWh", "Wind_MWh", "Trend"])
+    for r in [
+        ["Jan", 210, 340, None],
+        ["Feb", 250, 320, None],
+        ["Mar", 310, 360, None],
+        ["Apr", 380, 310, None],
+        ["May", 420, 290, None],
+        ["Jun", 460, 275, None],
+    ]:
+        ws_out.append(r)
+    _style_header(ws_out, 1, 4)
+    _autofit(ws_out)
+
+    ws_eff = wb.create_sheet("Efficiency")
+    ws_eff.append(["TempC", "EfficiencyPct"])
+    for r in [[15, 92], [18, 94], [22, 95], [25, 93], [28, 90], [32, 87], [36, 83], [40, 79]]:
+        ws_eff.append(r)
+    _style_header(ws_eff, 1, 2)
+    _autofit(ws_eff)
+
+    ws_dc = wb.create_sheet("DraftChart")
+    ws_dc.append(["Year", "Capacity_MW"])
+    for r in [["2023", 120], ["2024", 180], ["2025", 260], ["2026", 350]]:
+        ws_dc.append(r)
+    _style_header(ws_dc, 1, 2)
+    ch = BarChart()
+    ch.type = "col"
+    ch.title = "Grid Storage Capacity"
+    ch.legend.position = "r"
+    ch.add_data(Reference(ws_dc, min_col=2, min_row=1, max_row=5), titles_from_data=True)
+    ch.set_categories(Reference(ws_dc, min_col=1, min_row=2, max_row=5))
+    ws_dc.add_chart(ch, "D2")
+    _autofit(ws_dc)
+
+    ws_dash = wb.create_sheet("Dashboard")
+    ws_dash["A1"] = "AeroGrid Storage Dashboard"
+    ws_dash["A1"].font = TITLE_FONT
+    _autofit(ws_dash)
+    _save(wb, "exam4/P6_Energy_Charts.xlsx")
+
+    # --- P7: Meridian Global Sales Review ---
+    wb = openpyxl.Workbook()
+    ws_d = wb.active
+    ws_d.title = "Deals"
+    ws_d.append(["DealID", "Region", "Product", "Amount", "Stage"])
+    for r in [
+        ["DL-01", "EMEA", "Cloud", 24000, "Won"],
+        ["DL-02", "APAC", "Analytics", 35000, "Won"],
+        ["DL-03", "AMER", "Security", 18000, "Won"],
+        ["DL-04", "APAC", "Cloud", 46000, "Won"],
+        ["DL-05", "EMEA", "Security", 29000, "Won"],
+        ["DL-06", "AMER", "Analytics", 31000, "Won"],
+        ["DL-07", "EMEA", "Cloud", 15000, "Won"],
+        ["DL-08", "APAC", "Security", 50000, "Won"],
+        ["DL-09", "AMER", "Cloud", 22000, "Won"],
+        ["DL-10", "EMEA", "Analytics", 36000, "Won"],
+    ]:  # Deals >= 30000 after appending DL-11 (42000): (35k+46k+31k+50k+36k+42k)/6 = 40000
+        ws_d.append(r)
+    _add_table(ws_d, "DealTbl", "A1:E11")
+    _autofit(ws_d)
+
+    ws_ex = wb.create_sheet("Executive")
+    ws_ex["A1"] = "Meridian Global Sales KPIs"
+    ws_ex["A1"].font = TITLE_FONT
+    ws_ex["A2"] = "Avg Large Deal (>= 30,000)"
+    ws_ex["B2"] = None
+    ws_ex["A4"] = "Prepared by Global Revenue Operations"
+    ws_ex["B4"] = "Confidential Executive Summary"
+    _autofit(ws_ex)
+    _save(wb, "exam4/P7_Global_Sales.xlsx")
+
+
+# =============================================================================
 # SKILL REVIEW — HIGH-TRAP MO-210 WORKBOOKS
 # =============================================================================
 def build_skill_review() -> None:
@@ -1145,6 +1434,7 @@ def generate_all(template_dir: Path | None = None) -> Path:
     build_exam1()
     build_exam2()
     build_exam3()
+    build_exam4()
     build_skill_review()
     return TEMPLATE_DIR
 
