@@ -490,6 +490,7 @@
     padding: 1px 6px;
     border-radius: 5px;
     border: 1px solid transparent;
+    white-space: pre-wrap;
   }
   .hl-str { background: var(--code-str-bg); color: var(--code-str-fg); border-color: var(--code-str-bd); }
   .hl-ref { background: var(--code-ref-bg); color: var(--code-ref-fg); border-color: var(--code-ref-bd); }
@@ -914,7 +915,6 @@
 <div id="toast" class="toast hidden"></div>
 
 <script>
-const EXCEL_FUNCTIONS = /\b(SUMIFS|COUNTIFS|AVERAGEIFS|SUMIF|COUNTIF|AVERAGEIF|COUNTBLANK|COUNTA|COUNT|AVERAGE|SUM|MAX|MIN|IF|LEFT|RIGHT|MID|UPPER|LOWER|LEN|CONCAT|TEXTJOIN|SEQUENCE|UNIQUE|RANDBETWEEN|SUBTOTAL)\b/g;
 const CARD_ACCENTS = ['#10b981', '#0ea5e9', '#f59e0b'];
 
 const ICON_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>';
@@ -1008,15 +1008,45 @@ function escapeHtml(s) {
   }[c]));
 }
 
+const PROMPT_TOKEN_RE = /=(?:[A-Za-z0-9_$!:(),<>=+\-*/.]|"[^"]*")+|(?<!\w)'([^']+)'(?!\w)|(?<!\w)(?:[A-Za-z][A-Za-z0-9_]*!)?(?:\$?[A-Z]{1,2}\$?\d+(?::\$?[A-Z]{1,2}\$?\d+)?|\$\d+:\$\d+)(?!\w)|\b(?:SUMIFS|COUNTIFS|AVERAGEIFS|SUMIF|COUNTIF|AVERAGEIF|COUNTBLANK|COUNTA|COUNT|AVERAGE|SUM|MAX|MIN|IF|LEFT|RIGHT|MID|UPPER|LOWER|LEN|CONCAT|TEXTJOIN|SEQUENCE|UNIQUE|RANDBETWEEN|SUBTOTAL)\b/g;
+
 function formatPrompt(text) {
-  let html = escapeHtml(text);
-  // 1) Quoted names/strings -> sky pill
-  html = html.replace(/&#39;([^&#]+)&#39;/g, '<span class="hl-str">$1</span>');
-  // 2) Cell coordinates/ranges (avoid touching inside span tags)
-  html = html.replace(/(?![^<]*>)\b(\$?[A-Z]{1,2}\$?\d+(?::\$?[A-Z]{1,2}\$?\d+)?)\b/g, '<span class="hl-ref">$1</span>');
-  // 3) Excel functions -> violet pill
-  html = html.replace(/(?![^<]*>)\b(SUMIFS|COUNTIFS|AVERAGEIFS|SUMIF|COUNTIF|AVERAGEIF|COUNTBLANK|COUNTA|COUNT|AVERAGE|SUM|MAX|MIN|IF|LEFT|RIGHT|MID|UPPER|LOWER|LEN|CONCAT|TEXTJOIN|SEQUENCE|UNIQUE|RANDBETWEEN|SUBTOTAL)\b/g, '<span class="hl-fn">$1</span>');
-  return html;
+  const src = String(text ?? '');
+  let out = '';
+  let pos = 0;
+  PROMPT_TOKEN_RE.lastIndex = 0;
+  let m;
+  while ((m = PROMPT_TOKEN_RE.exec(src)) !== null) {
+    const start = m.index;
+    const raw = m[0];
+    if (start > pos) out += escapeHtml(src.slice(pos, start));
+
+    if (raw.startsWith('=')) {
+      let trimmed = raw;
+      let tail = '';
+      while (
+        trimmed.length > 1 &&
+        (/[.,;]/.test(trimmed[trimmed.length - 1]) ||
+          (trimmed.endsWith(')') &&
+            (trimmed.match(/\)/g) || []).length > (trimmed.match(/\(/g) || []).length))
+      ) {
+        tail = trimmed[trimmed.length - 1] + tail;
+        trimmed = trimmed.slice(0, -1);
+      }
+      out += `<span class="hl-fn">${escapeHtml(trimmed)}</span>${escapeHtml(tail)}`;
+    } else if (m[1] !== undefined) {
+      out += `<span class="hl-str">${escapeHtml(m[1])}</span>`;
+    } else if (/^(?:SUMIFS|COUNTIFS|AVERAGEIFS|SUMIF|COUNTIF|AVERAGEIF|COUNTBLANK|COUNTA|COUNT|AVERAGE|SUM|MAX|MIN|IF|LEFT|RIGHT|MID|UPPER|LOWER|LEN|CONCAT|TEXTJOIN|SEQUENCE|UNIQUE|RANDBETWEEN|SUBTOTAL)$/.test(raw)) {
+      out += `<span class="hl-fn">${escapeHtml(raw)}</span>`;
+    } else if (/^(?:Q[1-4]|T[1-5])$/.test(raw)) {
+      out += escapeHtml(raw);
+    } else {
+      out += `<span class="hl-ref">${escapeHtml(raw)}</span>`;
+    }
+    pos = start + raw.length;
+  }
+  if (pos < src.length) out += escapeHtml(src.slice(pos));
+  return out;
 }
 
 function persistFlags() {

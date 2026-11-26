@@ -5,6 +5,11 @@ All notable changes to **SheetDrill** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-11-26
+
+### Fixed
+- **Prompt & Help syntax highlighter (`formatPrompt`):** Replaced chained regex replacements with a single-pass lexical tokenizer so English apostrophes (e.g., `workbook's`, `chart's`) no longer corrupt quoted badges, sheet names like `'Q4'` no longer produce nested spans, full Excel formulas render cleanly as single unbroken pills, and whitespace inside quoted delimiters (such as `', '`) is preserved.
+
 ## [1.0.1] - 2026-11-26
 
 ### Fixed
