@@ -1,0 +1,32 @@
+# Generated starter templates (deterministically rebuilt on launch or --generate-templates)
+assets/templates/
+
+# Local user practice sessions, reports, and logs
+workspace/
+reports/
+logs/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+
+# Test & lint caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.tmp
+~$*.xlsx
+.vscode/
+.idea/

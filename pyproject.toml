@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sheetdrill"
+version = "1.0.0"
+description = "Open-source interactive spreadsheet practice simulator and automated grader aligned with Excel 365 Associate (MO-210) objectives."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "An Le", email = "anledinhhminh@gmail.com" },
+]
+keywords = ["excel", "spreadsheet", "practice-exam", "autograder", "mo-210", "education"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Education :: Testing",
+    "Topic :: Office/Business :: Financial :: Spreadsheet",
+]
+dependencies = [
+    "openpyxl>=3.1.0",
+    "pywin32>=306; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/Anledinhminh/sheetdrill"
+Repository = "https://github.com/Anledinhminh/sheetdrill"
+Issues = "https://github.com/Anledinhminh/sheetdrill/issues"
+Changelog = "https://github.com/Anledinhminh/sheetdrill/blob/main/CHANGELOG.md"
+
+[project.scripts]
+sheetdrill = "sheetdrill.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+sheetdrill = ["web/*.html", "web/*.svg", "web/*.png", "web/*.ico"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501", "E402"]

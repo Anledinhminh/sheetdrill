@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="6" x2="120" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F2925"/>
+      <stop offset="55%" stop-color="#0A1929"/>
+      <stop offset="100%" stop-color="#062E28"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="24" y1="24" x2="108" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="borderGlow" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#10B981" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+  <!-- Squircle Container -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)" stroke="url(#borderGlow)" stroke-width="3"/>
+  <!-- Spreadsheet Header Bar -->
+  <rect x="24" y="26" width="80" height="18" rx="5" fill="#10B981" fill-opacity="0.22" stroke="#34D399" stroke-opacity="0.55" stroke-width="2"/>
+  <circle cx="34" cy="35" r="2.6" fill="#34D399"/>
+  <rect x="43" y="32.5" width="24" height="5" rx="2.5" fill="#6EE7B7" fill-opacity="0.7"/>
+  <rect x="73" y="32.5" width="22" height="5" rx="2.5" fill="#38BDF8" fill-opacity="0.5"/>
+  <!-- Grid Cells -->
+  <rect x="24" y="52" width="24" height="18" rx="4" fill="#1E293B" stroke="#334155" stroke-width="2"/>
+  <rect x="24" y="78" width="24" height="22" rx="4" fill="#1E293B" stroke="#334155" stroke-width="2"/>
+  <rect x="56" y="52" width="48" height="18" rx="4" fill="#1E293B" stroke="#334155" stroke-width="2"/>
+  <rect x="56" y="78" width="48" height="22" rx="4" fill="#064E3B" fill-opacity="0.55" stroke="#10B981" stroke-width="2"/>
+  <!-- Precision Check-Badge -->
+  <circle cx="92" cy="89" r="19" fill="url(#accent)"/>
+  <path d="M83.5 89.5L89.5 95.5L101.5 82.5" stroke="#052E24" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

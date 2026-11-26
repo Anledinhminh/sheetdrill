@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SheetDrill — Practice Simulator for Excel 365 Associate (MO-210)</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="256x256" href="/icon.png">
+<link rel="shortcut icon" href="/favicon.ico">
+<style>
+  :root {
+    --bar-bg: #09111f;
+    --bar-bg-2: #122036;
+    --bar-border: rgba(255, 255, 255, 0.1);
+    --brand: #10b981;
+    --brand-hover: #059669;
+    --brand-soft: #ecfdf5;
+    --brand-border: #a7f3d0;
+    --brand-text: #047857;
+    --accent: #0284c7;
+    --accent-hover: #0369a1;
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --strip-bg: #eef2f7;
+    --border: #dde5f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-2: #334155;
+    --muted: #64748b;
+    --green: #15803d;
+    --green-bg: #dcfce7;
+    --green-border: #86efac;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --amber-border: #fcd34d;
+    --red: #b91c1c;
+    --red-bg: #fee2e2;
+    --red-border: #fca5a5;
+    --code-str-bg: #eff6ff;
+    --code-str-fg: #1d4ed8;
+    --code-str-bd: #bfdbfe;
+    --code-ref-bg: #ecfdf5;
+    --code-ref-fg: #047857;
+    --code-ref-bd: #a7f3d0;
+    --code-fn-bg: #f5f3ff;
+    --code-fn-fg: #6d28d9;
+    --code-fn-bd: #ddd6fe;
+    --help-bg: #fffdf5;
+    --help-bd: #f3d88b;
+    --help-hd: #92400e;
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+    --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
+    --radius: 10px;
+  }
+
+  [data-theme="dark"] {
+    --bar-bg: #060b14;
+    --bar-bg-2: #0f1a2e;
+    --bar-border: rgba(255, 255, 255, 0.09);
+    --brand: #10b981;
+    --brand-hover: #059669;
+    --brand-soft: rgba(16, 185, 129, 0.14);
+    --brand-border: rgba(52, 211, 153, 0.35);
+    --brand-text: #34d399;
+    --accent: #38bdf8;
+    --accent-hover: #0ea5e9;
+    --bg: #0b1120;
+    --surface: #11192c;
+    --surface-2: #172136;
+    --strip-bg: #0e1627;
+    --border: #1e2c44;
+    --border-strong: #2d3f5e;
+    --text: #f1f5f9;
+    --text-2: #cbd5e1;
+    --muted: #94a3b8;
+    --green: #4ade80;
+    --green-bg: rgba(22, 163, 74, 0.18);
+    --green-border: rgba(74, 222, 128, 0.35);
+    --amber: #fbbf24;
+    --amber-bg: rgba(217, 119, 6, 0.2);
+    --amber-border: rgba(251, 191, 36, 0.35);
+    --red: #f87171;
+    --red-bg: rgba(220, 38, 38, 0.2);
+    --red-border: rgba(248, 113, 113, 0.35);
+    --code-str-bg: rgba(56, 189, 248, 0.13);
+    --code-str-fg: #7dd3fc;
+    --code-str-bd: rgba(56, 189, 248, 0.3);
+    --code-ref-bg: rgba(16, 185, 129, 0.14);
+    --code-ref-fg: #6ee7b7;
+    --code-ref-bd: rgba(52, 211, 153, 0.32);
+    --code-fn-bg: rgba(167, 139, 250, 0.16);
+    --code-fn-fg: #c4b5fd;
+    --code-fn-bd: rgba(167, 139, 250, 0.32);
+    --help-bg: #171c26;
+    --help-bd: rgba(251, 191, 36, 0.35);
+    --help-hd: #fbbf24;
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.25);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  .hidden { display: none !important; }
+  svg { display: block; flex-shrink: 0; }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, transform 0.1s, box-shadow 0.14s;
+    white-space: nowrap;
+  }
+  .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .btn:active { transform: translateY(1px); }
+  .btn-brand { background: var(--brand); color: #042019; font-weight: 700; }
+  .btn-brand:hover { background: #34d399; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.32); }
+  .btn-primary { background: #0284c7; color: #fff; }
+  .btn-primary:hover { background: #0369a1; }
+  .btn-dark { background: rgba(255, 255, 255, 0.08); color: #e2e8f0; border-color: rgba(255, 255, 255, 0.12); }
+  .btn-dark:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+  .btn-dark.active { background: rgba(16, 185, 129, 0.22); border-color: #34d399; color: #6ee7b7; }
+  .btn-ghost { background: var(--surface); color: var(--text-2); border-color: var(--border); }
+  .btn-ghost:hover { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+  .btn-ghost.active-green { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+  .btn-ghost.active-amber { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .btn-warn { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .btn-warn:hover { filter: brightness(0.96); }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-danger-soft { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+  .btn-danger-soft:hover { filter: brightness(0.95); }
+  .btn-sm { font-size: 12px; padding: 4px 10px; border-radius: 6px; }
+  .btn-icon { padding: 5px 7px; }
+
+  /* =========================================================
+     VIEW 1: LAUNCHER DASHBOARD
+     ========================================================= */
+  #view-launcher { display: flex; flex-direction: column; height: 100vh; }
+
+  .hero {
+    background:
+      radial-gradient(circle at 86% 20%, rgba(16, 185, 129, 0.24), transparent 44%),
+      radial-gradient(circle at 12% 95%, rgba(14, 165, 233, 0.16), transparent 40%),
+      linear-gradient(125deg, #070d19 0%, #0d1d34 62%, #072622 100%);
+    color: #fff;
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(52, 211, 153, 0.18);
+    flex-shrink: 0;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 14px; }
+  .brand-logo { width: 42px; height: 42px; filter: drop-shadow(0 4px 10px rgba(16, 185, 129, 0.22)); }
+  .hero h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; display: flex; align-items: center; gap: 9px; }
+  .ver-tag {
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    color: #6ee7b7;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .hero p { font-size: 12.5px; color: #cbd5e1; margin-top: 3px; }
+  .hero-actions { display: flex; align-items: center; gap: 8px; }
+
+  .launcher-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* KPI Summary Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.45px; color: var(--muted); }
+  .kpi-val { font-size: 20px; font-weight: 800; color: var(--text); margin-top: 3px; letter-spacing: -0.4px; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .kpi-val.emerald { color: var(--brand-text); }
+
+  /* Exam Cards */
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.55px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  #exam-cards { display: flex; flex-direction: column; gap: 12px; }
+  .exam-card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+    overflow: hidden;
+  }
+  .exam-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--card-accent, var(--brand));
+  }
+  .exam-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+  .exam-info { flex: 1; min-width: 0; }
+  .exam-title-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .exam-title { font-size: 15.5px; font-weight: 700; color: var(--text); }
+  .exam-meta { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 600; color: var(--muted); margin: 5px 0 7px; flex-wrap: wrap; }
+  .exam-meta span { display: inline-flex; align-items: center; gap: 4px; }
+  .exam-desc { font-size: 12.5px; color: var(--text-2); line-height: 1.48; }
+  .domain-chips { display: flex; gap: 5px; margin-top: 9px; flex-wrap: wrap; }
+  .d-chip {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--strip-bg);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .ws-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--brand-text);
+  }
+  .ws-dot::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--brand);
+  }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; }
+  .badge-pass { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .badge-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .badge-fail { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+  .exam-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; }
+  .seg-control {
+    display: inline-flex;
+    background: var(--strip-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+  .control-row { display: flex; gap: 8px; }
+
+  .launcher-footer {
+    background: var(--strip-bg);
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    padding: 8px 28px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  /* =========================================================
+     VIEW 2: DOCKED EXAM BAR
+     ========================================================= */
+  #view-exam { display: flex; flex-direction: column; height: 100vh; background: var(--bg); }
+
+  .dock-top {
+    height: 42px;
+    background: var(--bar-bg);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .dock-top-left, .dock-top-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .dock-logo { width: 24px; height: 24px; margin-right: 2px; }
+
+  .mode-pill {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .mode-training { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.45); }
+  .mode-testing { background: rgba(239, 68, 68, 0.24); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.45); }
+
+  .proj-select {
+    background: var(--bar-bg-2);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    max-width: 270px;
+    outline: none;
+    cursor: pointer;
+  }
+  .proj-select:focus { border-color: var(--brand); }
+  .proj-select option { background: #0b1220; color: #fff; }
+
+  .timer-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: "Consolas", "Cascadia Mono", monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    background: #040811;
+    color: #f8fafc;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+  }
+  .timer-pill.amber { background: #92400e; border-color: #fbbf24; }
+  .timer-pill.red { background: #991b1b; border-color: #f87171; }
+
+  /* 3px Progress Rail */
+  .progress-rail { height: 3px; background: var(--border); width: 100%; flex-shrink: 0; }
+  .progress-rail-fill { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); width: 0%; transition: width 0.25s ease; }
+
+  /* Task Strip */
+  .task-strip {
+    height: 38px;
+    background: var(--strip-bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .task-pills { display: flex; align-items: center; gap: 5px; overflow-x: auto; }
+  .t-pill {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.12s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .t-pill:hover { border-color: var(--brand); color: var(--text); }
+  .t-pill.done { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+  .t-pill.review { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .t-pill.failed { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+  .t-pill.active {
+    background: var(--bar-bg);
+    color: #ffffff;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 1px var(--brand);
+  }
+
+  .strip-meta { display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--muted); font-weight: 600; flex-shrink: 0; }
+  .wb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: "Consolas", monospace;
+    font-size: 11.5px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2px 9px;
+    border-radius: 6px;
+    color: var(--text);
+  }
+
+  /* Main Prompt Split */
+  .exam-main { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 8px 12px; overflow: hidden; }
+  .prompt-panel {
+    flex: 1;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    box-shadow: var(--shadow-sm);
+    user-select: text;
+  }
+  .prompt-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .prompt-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .dom-pill {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--brand-text);
+    background: var(--brand-soft);
+    border: 1px solid var(--brand-border);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  .prompt-text { font-size: 14px; line-height: 1.56; color: var(--text); }
+
+  /* 3-Color Semantic Syntax Pills */
+  .hl-str, .hl-ref, .hl-fn {
+    font-family: "Consolas", "Cascadia Mono", monospace;
+    font-size: 12.8px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid transparent;
+  }
+  .hl-str { background: var(--code-str-bg); color: var(--code-str-fg); border-color: var(--code-str-bd); }
+  .hl-ref { background: var(--code-ref-bg); color: var(--code-ref-fg); border-color: var(--code-ref-bd); }
+  .hl-fn  { background: var(--code-fn-bg);  color: var(--code-fn-fg);  border-color: var(--code-fn-bd); }
+
+  .feedback-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 4px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    font-weight: 500;
+  }
+  .feedback-box.pass { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .feedback-box.fail { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+  /* Help Drawer */
+  .help-panel {
+    width: 375px;
+    flex-shrink: 0;
+    background: var(--help-bg);
+    border: 1px solid var(--help-bd);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    overflow-y: auto;
+    user-select: text;
+    box-shadow: var(--shadow-sm);
+  }
+  .help-panel h4 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--help-hd);
+    margin-bottom: 8px;
+  }
+  .help-steps { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .help-step { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.45; color: var(--text-2); }
+  .step-num {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-border);
+    color: var(--amber);
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Bottom Bar */
+  .dock-bottom {
+    height: 42px;
+    background: var(--strip-bg);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .dock-bottom-group { display: flex; align-items: center; gap: 6px; }
+
+  /* =========================================================
+     VIEW 3: SCORE REPORT
+     ========================================================= */
+  #view-report { display: flex; flex-direction: column; height: 100vh; }
+  .gauge-wrap { display: flex; align-items: center; gap: 16px; }
+  .report-body { flex: 1; overflow-y: auto; padding: 20px 28px; display: flex; flex-direction: column; gap: 16px; }
+  .report-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .report-card h3 { font-size: 14.5px; color: var(--text); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .dom-row { display: grid; grid-template-columns: 1fr 72px 200px 54px; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .dom-row:last-child { border-bottom: none; }
+  .bar-track { background: var(--strip-bg); height: 9px; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+  .rep-task { border: 1px solid var(--border); border-radius: 9px; padding: 11px 14px; margin-bottom: 8px; background: var(--surface-2); user-select: text; }
+  .rep-task-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 13px; }
+  .rep-diag { margin: 5px 0 0 18px; font-size: 12px; color: var(--muted); }
+  .rep-sol { margin-top: 7px; font-size: 12px; color: var(--brand-text); }
+  .rep-sol summary { cursor: pointer; font-weight: 700; }
+
+  /* MODALS & TOAST */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(6, 11, 20, 0.58);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 99;
+  }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    width: 620px;
+    max-width: 92vw;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+  }
+  .modal-sm { width: 440px; }
+  .modal-head {
+    background: var(--bar-bg);
+    color: #fff;
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .modal-body { padding: 16px 18px; overflow-y: auto; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+  .modal-foot {
+    padding: 10px 18px;
+    background: var(--strip-bg);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .sum-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--border); gap: 10px; }
+  .sum-proj-name { font-size: 12.5px; font-weight: 600; color: var(--text); min-width: 195px; }
+  .kbd {
+    font-family: "Consolas", monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--strip-bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    padding: 2px 6px;
+    color: var(--text);
+  }
+  .shortcut-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--border); }
+
+  .toast {
+    position: fixed;
+    top: 50px;
+    right: 16px;
+    background: var(--bar-bg);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 9px 15px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    z-index: 120;
+    max-width: 440px;
+  }
+  .toast.ok { background: #065f46; border-color: #34d399; }
+  .toast.err { background: #991b1b; border-color: #f87171; }
+</style>
+</head>
+<body>
+
+<!-- ===================== VIEW 1: LAUNCHER ===================== -->
+<div id="view-launcher">
+  <header class="hero">
+    <div class="brand-wrap">
+      <img src="/favicon.svg" alt="SheetDrill Logo" class="brand-logo">
+      <div>
+        <h1>SheetDrill <span id="app-ver" class="ver-tag">v1.0.0</span></h1>
+        <p>Interactive Spreadsheet Practice Simulator &amp; Automated Grader for MO-210</p>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <button class="btn btn-dark" onclick="toggleTheme()" title="Toggle Light / Dark Theme">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span class="theme-lbl">Dark</span>
+      </button>
+      <button class="btn btn-dark" onclick="openShortcutsModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+        Shortcuts
+      </button>
+      <button class="btn btn-dark" onclick="apiPost('/api/open_reports')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Score Reports
+      </button>
+    </div>
+  </header>
+
+  <main class="launcher-body">
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Exams Passed</div>
+        <div id="kpi-passed" class="kpi-val emerald">0 / 3</div>
+        <div id="kpi-runs" class="kpi-sub">0 completed runs</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Highest Score</div>
+        <div id="kpi-best" class="kpi-val">&mdash;</div>
+        <div class="kpi-sub">Scaled out of 1000</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Practice Bank</div>
+        <div class="kpi-val">90 Tasks</div>
+        <div class="kpi-sub">18 projects &bull; MO-210 D1&ndash;D5</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Passing Target</div>
+        <div class="kpi-val">700 / 1000</div>
+        <div class="kpi-sub">Real Excel live auto-grading</div>
+      </div>
+    </section>
+
+    <div class="section-head">
+      <span>Available Practice Sets</span>
+      <span>Training Mode (Guided) &bull; Testing Mode (Timed Simulation)</span>
+    </div>
+    <div id="exam-cards"></div>
+  </main>
+
+  <footer class="launcher-footer">
+    <span>Independent open-source educational tool &bull; Not affiliated with or endorsed by Microsoft, Certiport, or GMetrix.</span>
+    <span id="workspace-path-lbl">Local workspace</span>
+  </footer>
+</div>
+
+<!-- ===================== VIEW 2: DOCKED EXAM BAR ===================== -->
+<div id="view-exam" class="hidden">
+  <div class="dock-top">
+    <div class="dock-top-left">
+      <img src="/favicon.svg" alt="SheetDrill" class="dock-logo">
+      <span id="mode-pill" class="mode-pill mode-training">TRAINING</span>
+      <button class="btn btn-dark btn-sm btn-icon" onclick="prevProject()" title="Previous Project (Alt+Up)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <select id="proj-select" class="proj-select" aria-label="Select Project" onchange="onProjectSelect(this.value)"></select>
+      <button class="btn btn-dark btn-sm btn-icon" onclick="nextProject()" title="Next Project (Alt+Down)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+    <div class="dock-top-right">
+      <button id="btn-pause" class="btn btn-dark btn-sm" onclick="togglePause()">Pause</button>
+      <span id="timer-pill" class="timer-pill">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span id="timer-text">50:00</span>
+      </span>
+      <button id="btn-size" class="btn btn-dark btn-sm" onclick="toggleDockHeight()" title="Switch bar height">Compact</button>
+      <button class="btn btn-dark btn-sm" onclick="snapBoth()" title="Snap Excel above & Exam Bar below">Snap</button>
+      <button id="btn-pin" class="btn btn-dark btn-sm" onclick="togglePin()" title="Toggle Always on Top">Pin: Off</button>
+      <button class="btn btn-dark btn-sm btn-icon" onclick="toggleTheme()" title="Toggle Light / Dark Theme">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button id="btn-grade" class="btn btn-brand btn-sm" onclick="gradeCurrentProject()" title="Save Excel & grade active project (Ctrl+Shift+G)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Grade Project
+      </button>
+      <button class="btn btn-primary btn-sm" onclick="finishExam()">Finish Exam</button>
+      <button class="btn btn-dark btn-sm btn-icon" onclick="returnToLauncher()" title="Return to Dashboard">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="progress-rail"><div id="progress-rail-fill" class="progress-rail-fill"></div></div>
+
+  <div class="task-strip">
+    <div id="task-pills" class="task-pills"></div>
+    <div class="strip-meta">
+      <span class="wb-chip">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="9" x2="9" y2="21"/></svg>
+        <span id="wb-chip-name"></span>
+      </span>
+      <span id="done-counter">0/5</span>
+    </div>
+  </div>
+
+  <div class="exam-main">
+    <div class="prompt-panel">
+      <div class="prompt-head">
+        <span id="prompt-title" class="prompt-title"></span>
+        <span id="dom-pill" class="dom-pill"></span>
+      </div>
+      <div id="prompt-text" class="prompt-text"></div>
+      <div id="feedback-box" class="feedback-box hidden"></div>
+    </div>
+
+    <aside id="help-panel" class="help-panel hidden">
+      <h4>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Step-by-Step Solution Guide
+      </h4>
+      <ol id="help-list" class="help-steps"></ol>
+    </aside>
+  </div>
+
+  <div class="dock-bottom">
+    <div class="dock-bottom-group">
+      <button class="btn btn-ghost btn-sm" onclick="prevTask()" title="Alt+Left">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        Prev Task
+      </button>
+      <button class="btn btn-primary btn-sm" onclick="nextTask()" title="Alt+Right">
+        Next Task
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <button id="btn-complete" class="btn btn-ghost btn-sm" onclick="toggleCompleted()" title="Ctrl+Enter">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Complete
+      </button>
+      <button id="btn-review" class="btn btn-ghost btn-sm" onclick="toggleReview()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        Flag
+      </button>
+      <button id="btn-help" class="btn btn-warn btn-sm" onclick="toggleHelp()" title="Ctrl+Shift+H">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+        <span id="btn-help-lbl">Show Help</span>
+      </button>
+    </div>
+    <div class="dock-bottom-group">
+      <button class="btn btn-danger-soft btn-sm" onclick="restartProject()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        Restart
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="apiPost('/api/open_project_folder', {exam_id: state.exam.id})">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Folder
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="openSummaryModal()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Summary
+      </button>
+      <button class="btn btn-ghost btn-sm btn-icon" onclick="openShortcutsModal()" title="Keyboard Shortcuts">?</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== VIEW 3: SCORE REPORT ===================== -->
+<div id="view-report" class="hidden">
+  <header class="hero">
+    <div class="brand-wrap">
+      <img src="/favicon.svg" alt="SheetDrill" class="brand-logo">
+      <div>
+        <h1 id="rep-title">Score Report</h1>
+        <p id="rep-subtitle"></p>
+      </div>
+    </div>
+    <div class="gauge-wrap">
+      <div style="text-align:right">
+        <div id="rep-score" style="font-size:26px;font-weight:800;line-height:1">0 / 1000</div>
+        <div id="rep-status" class="badge badge-pass" style="margin-top:6px">PASSED</div>
+      </div>
+      <svg width="64" height="64" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="26" stroke="rgba(255,255,255,0.14)" stroke-width="6" fill="none"/>
+        <circle id="rep-gauge-ring" cx="32" cy="32" r="26" stroke="#10b981" stroke-width="6" fill="none"
+                stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="163.36" transform="rotate(-90 32 32)"/>
+      </svg>
+    </div>
+  </header>
+
+  <div class="dock-bottom" style="padding:0 28px;height:48px;border-top:none;border-bottom:1px solid var(--border)">
+    <div class="dock-bottom-group">
+      <button class="btn btn-brand btn-sm" onclick="openHtmlReport()">Open Full HTML Report</button>
+      <button class="btn btn-ghost btn-sm" onclick="setReportFilter('all')">All Tasks</button>
+      <button class="btn btn-ghost btn-sm" onclick="setReportFilter('fail')">Missed Only</button>
+      <button class="btn btn-ghost btn-sm" onclick="setReportFilter('pass')">Passed Only</button>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="backToDashboardFromReport()">Back to Dashboard</button>
+  </div>
+
+  <main id="report-body" class="report-body"></main>
+</div>
+
+<!-- ===================== MODALS ===================== -->
+<div id="summary-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSummaryModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <span>Exam Progress Navigator</span>
+      <button class="btn btn-dark btn-sm" onclick="closeSummaryModal()">Close</button>
+    </div>
+    <div id="summary-body" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="shortcuts-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeShortcutsModal()">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <span>Keyboard Shortcuts</span>
+      <button class="btn btn-dark btn-sm" onclick="closeShortcutsModal()">Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="shortcut-row"><span>Next / Previous Task</span><span><span class="kbd">Alt</span> + <span class="kbd">&rarr;</span> / <span class="kbd">&larr;</span></span></div>
+      <div class="shortcut-row"><span>Next / Previous Project</span><span><span class="kbd">Alt</span> + <span class="kbd">&darr;</span> / <span class="kbd">&uarr;</span></span></div>
+      <div class="shortcut-row"><span>Toggle Mark Completed</span><span><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></span></div>
+      <div class="shortcut-row"><span>Toggle Step-by-Step Help (Training)</span><span><span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">H</span></span></div>
+      <div class="shortcut-row"><span>Grade Active Project (Training)</span><span><span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">G</span></span></div>
+    </div>
+  </div>
+</div>
+
+<div id="confirm-modal" class="modal-backdrop hidden">
+  <div class="modal modal-sm">
+    <div class="modal-head"><span id="confirm-title">Confirm Action</span></div>
+    <div id="confirm-msg" class="modal-body"></div>
+    <div class="modal-foot">
+      <button id="confirm-cancel" class="btn btn-ghost btn-sm">Cancel</button>
+      <button id="confirm-ok" class="btn btn-primary btn-sm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+const EXCEL_FUNCTIONS = /\b(SUMIFS|COUNTIFS|AVERAGEIFS|SUMIF|COUNTIF|AVERAGEIF|COUNTBLANK|COUNTA|COUNT|AVERAGE|SUM|MAX|MIN|IF|LEFT|RIGHT|MID|UPPER|LOWER|LEN|CONCAT|TEXTJOIN|SEQUENCE|UNIQUE|RANDBETWEEN|SUBTOTAL)\b/g;
+const CARD_ACCENTS = ['#10b981', '#0ea5e9', '#f59e0b'];
+
+const ICON_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>';
+const ICON_CROSS = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+const ICON_FLAG  = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>';
+
+let catalog = null;
+let selectedModes = {};
+let state = {
+  exam: null,
+  mode: 'training',
+  pIdx: 0,
+  tIdx: 0,
+  completed: {},
+  review: {},
+  grades: {},
+  helpOpen: false,
+  compact: false,
+  pinned: false,
+  remainingSec: 0,
+  elapsedSec: 0,
+  paused: false,
+  timerId: null,
+  lastReport: null,
+  lastHtmlPath: null,
+  reportFilter: 'all',
+};
+
+// Theme persistence
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('.theme-lbl').forEach(el => {
+    el.textContent = t === 'dark' ? 'Light' : 'Dark';
+  });
+  try { localStorage.setItem('sheetdrill_theme', t); } catch (_) {}
+}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') || 'light';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+}
+applyTheme((() => { try { return localStorage.getItem('sheetdrill_theme') || 'light'; } catch (_) { return 'light'; } })());
+
+async function apiGet(url) { return (await fetch(url)).json(); }
+async function apiPost(url, body = {}) {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return res.json();
+}
+
+function showToast(msg, kind = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast ' + kind;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add('hidden'), 3800);
+}
+
+function showConfirm(title, message, okLabel = 'Confirm', danger = false) {
+  return new Promise(resolve => {
+    const modal = document.getElementById('confirm-modal');
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-msg').textContent = message;
+    const okBtn = document.getElementById('confirm-ok');
+    const cancelBtn = document.getElementById('confirm-cancel');
+    okBtn.textContent = okLabel;
+    okBtn.className = 'btn btn-sm ' + (danger ? 'btn-danger' : 'btn-brand');
+    modal.classList.remove('hidden');
+    const cleanup = val => {
+      modal.classList.add('hidden');
+      okBtn.onclick = null;
+      cancelBtn.onclick = null;
+      resolve(val);
+    };
+    okBtn.onclick = () => cleanup(true);
+    cancelBtn.onclick = () => cleanup(false);
+  });
+}
+
+function showView(name) {
+  ['launcher', 'exam', 'report'].forEach(v => {
+    document.getElementById('view-' + v).classList.toggle('hidden', v !== name);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function formatPrompt(text) {
+  let html = escapeHtml(text);
+  // 1) Quoted names/strings -> sky pill
+  html = html.replace(/&#39;([^&#]+)&#39;/g, '<span class="hl-str">$1</span>');
+  // 2) Cell coordinates/ranges (avoid touching inside span tags)
+  html = html.replace(/(?![^<]*>)\b(\$?[A-Z]{1,2}\$?\d+(?::\$?[A-Z]{1,2}\$?\d+)?)\b/g, '<span class="hl-ref">$1</span>');
+  // 3) Excel functions -> violet pill
+  html = html.replace(/(?![^<]*>)\b(SUMIFS|COUNTIFS|AVERAGEIFS|SUMIF|COUNTIF|AVERAGEIF|COUNTBLANK|COUNTA|COUNT|AVERAGE|SUM|MAX|MIN|IF|LEFT|RIGHT|MID|UPPER|LOWER|LEN|CONCAT|TEXTJOIN|SEQUENCE|UNIQUE|RANDBETWEEN|SUBTOTAL)\b/g, '<span class="hl-fn">$1</span>');
+  return html;
+}
+
+function persistFlags() {
+  if (!state.exam) return;
+  try {
+    localStorage.setItem('sheetdrill_flags_' + state.exam.id, JSON.stringify({
+      completed: state.completed,
+      review: state.review,
+    }));
+  } catch (_) {}
+}
+function loadFlags(examId) {
+  try {
+    const raw = localStorage.getItem('sheetdrill_flags_' + examId);
+    if (raw) {
+      const p = JSON.parse(raw);
+      return { completed: p.completed || {}, review: p.review || {} };
+    }
+  } catch (_) {}
+  return { completed: {}, review: {} };
+}
+function clearFlags(examId) {
+  try { localStorage.removeItem('sheetdrill_flags_' + examId); } catch (_) {}
+}
+
+// =========================================================
+// LAUNCHER
+// =========================================================
+async function loadLauncher() {
+  catalog = await apiGet('/api/catalog');
+  document.getElementById('app-ver').textContent = 'v' + catalog.version;
+  document.getElementById('workspace-path-lbl').textContent = 'Folder: ' + catalog.base_dir;
+
+  // KPI Strip
+  const passedCnt = catalog.passed_exam_count || 0;
+  document.getElementById('kpi-passed').textContent = `${passedCnt} / ${catalog.exams.length}`;
+  document.getElementById('kpi-runs').textContent = `${catalog.history_count || 0} graded session(s)`;
+  const bestVals = Object.values(catalog.best_scores || {}).map(x => x.scaled_score);
+  const topScore = bestVals.length ? Math.max(...bestVals) : null;
+  document.getElementById('kpi-best').textContent = topScore !== null ? `${topScore} / 1000` : '—';
+
+  const wrap = document.getElementById('exam-cards');
+  wrap.innerHTML = '';
+
+  catalog.exams.forEach((ex, idx) => {
+    if (!selectedModes[ex.id]) selectedModes[ex.id] = 'training';
+    const best = catalog.best_scores[ex.id];
+    let badgeHtml = '';
+    if (best) {
+      const cls = best.passed_exam ? 'badge-pass' : 'badge-warn';
+      const txt = best.passed_exam ? `PASSED &bull; ${best.scaled_score}/1000` : `Best: ${best.scaled_score}/1000`;
+      badgeHtml = `<span class="badge ${cls}">${txt}</span>`;
+    }
+    const hasWs = catalog.active_workspaces.includes(ex.id);
+    const domainsCovered = [...new Set(ex.projects.flatMap(p => p.tasks.map(t => t.domain)))].sort();
+    const totalTasks = ex.projects.reduce((acc, p) => acc + p.tasks.length, 0);
+
+    const card = document.createElement('div');
+    card.className = 'exam-card';
+    card.style.setProperty('--card-accent', CARD_ACCENTS[idx % CARD_ACCENTS.length]);
+    card.innerHTML = `
+      <div class="exam-info">
+        <div class="exam-title-row">
+          <span class="exam-title">${escapeHtml(ex.title)}</span>
+          ${badgeHtml}
+          ${hasWs ? '<span class="ws-dot">Session Ready</span>' : ''}
+        </div>
+        <div class="exam-meta">
+          <span>${ex.projects.length} Projects</span>
+          <span>&bull;</span>
+          <span>${totalTasks} Graded Tasks</span>
+          <span>&bull;</span>
+          <span>${ex.duration_minutes} min</span>
+          <span>&bull;</span>
+          <span>Pass &ge; ${ex.passing_score}</span>
+        </div>
+        <div class="exam-desc">${escapeHtml(ex.description)}</div>
+        <div class="domain-chips">${domainsCovered.map(d => `<span class="d-chip">${d}</span>`).join('')}</div>
+      </div>
+      <div class="exam-controls">
+        <div class="seg-control">
+          <button class="seg-btn ${selectedModes[ex.id]==='training'?'active':''}" onclick="setMode('${ex.id}','training')">Training</button>
+          <button class="seg-btn ${selectedModes[ex.id]==='testing'?'active':''}" onclick="setMode('${ex.id}','testing')">Testing</button>
+        </div>
+        <div class="control-row">
+          ${hasWs ? `<button class="btn btn-ghost" onclick="resetExamWorkspace('${ex.id}')">Reset</button>` : ''}
+          <button class="btn btn-brand" onclick="startExam('${ex.id}')">${hasWs ? 'Resume Session' : 'Start Practice'}</button>
+        </div>
+      </div>
+    `;
+    wrap.appendChild(card);
+  });
+  showView('launcher');
+}
+
+function setMode(examId, mode) { selectedModes[examId] = mode; loadLauncher(); }
+
+async function resetExamWorkspace(examId) {
+  const ok = await showConfirm(
+    'Reset Exam Workspace',
+    'Restore all starter Excel workbooks for this exam to their original clean state? Unsaved edits in those workbooks will be discarded.',
+    'Reset Files',
+    true
+  );
+  if (!ok) return;
+  await apiPost('/api/reset_exam', { exam_id: examId });
+  clearFlags(examId);
+  showToast('Exam workspace reset cleanly.', 'ok');
+  loadLauncher();
+}
+
+// =========================================================
+// EXAM SESSION
+// =========================================================
+async function startExam(examId) {
+  const ex = catalog.exams.find(e => e.id === examId);
+  const mode = selectedModes[examId] || 'training';
+  const saved = loadFlags(examId);
+
+  state.exam = ex;
+  state.mode = mode;
+  state.pIdx = 0;
+  state.tIdx = 0;
+  state.completed = saved.completed;
+  state.review = saved.review;
+  state.grades = {};
+  state.helpOpen = false;
+  state.compact = false;
+  state.pinned = false;
+  state.remainingSec = ex.duration_minutes * 60;
+  state.elapsedSec = 0;
+  state.paused = false;
+
+  const sel = document.getElementById('proj-select');
+  sel.innerHTML = ex.projects.map((p, i) =>
+    `<option value="${i}">Project ${i + 1} of ${ex.projects.length}: ${escapeHtml(p.title.split(': ').slice(1).join(': ') || p.title)}</option>`
+  ).join('');
+
+  const mp = document.getElementById('mode-pill');
+  mp.textContent = mode.toUpperCase();
+  mp.className = 'mode-pill ' + (mode === 'training' ? 'mode-training' : 'mode-testing');
+
+  document.getElementById('btn-pause').classList.toggle('hidden', mode !== 'training');
+  document.getElementById('btn-grade').classList.toggle('hidden', mode !== 'training');
+  document.getElementById('btn-help').classList.toggle('hidden', mode !== 'training');
+  document.getElementById('btn-size').textContent = 'Compact';
+  document.getElementById('btn-pin').textContent = 'Pin: Off';
+  document.getElementById('btn-pin').classList.remove('active');
+
+  showView('exam');
+  renderExam();
+  startTimer();
+
+  showToast('Opening workbook in Microsoft Excel...', '');
+  const resp = await apiPost('/api/start_exam', {
+    exam_id: examId,
+    dock_height: getDockHeightPx(),
+    topmost: state.pinned,
+  });
+  if (!resp.ok) showToast(resp.error || 'Could not launch Excel', 'err');
+}
+
+function getDockHeightPx() {
+  const cssH = state.compact ? 220 : 282;
+  return Math.round(cssH * (window.devicePixelRatio || 1));
+}
+function currentProject() { return state.exam.projects[state.pIdx]; }
+
+function renderExam() {
+  const proj = currentProject();
+  const tasks = proj.tasks;
+  const pGrade = state.grades[state.pIdx];
+
+  document.getElementById('proj-select').value = String(state.pIdx);
+  document.getElementById('wb-chip-name').textContent = proj.workbook.split('/').pop();
+
+  const pillsWrap = document.getElementById('task-pills');
+  let html = `<button class="t-pill ${state.tIdx === -1 ? 'active' : ''}" onclick="selectTask(-1)">Overview</button>`;
+  let doneCnt = 0;
+
+  tasks.forEach((t, i) => {
+    const k = `${state.pIdx}:${i}`;
+    let cls = '';
+    let icon = '';
+    if (state.completed[k] || (pGrade && pGrade.tasks[i] && pGrade.tasks[i].passed)) doneCnt++;
+    if (pGrade && pGrade.tasks[i]) {
+      const ok = pGrade.tasks[i].passed;
+      cls = ok ? 'done' : 'failed';
+      icon = ok ? ICON_CHECK : ICON_CROSS;
+    } else if (state.completed[k]) {
+      cls = 'done';
+      icon = ICON_CHECK;
+    } else if (state.review[k]) {
+      cls = 'review';
+      icon = ICON_FLAG;
+    }
+    if (state.tIdx === i) cls = 'active';
+    html += `<button class="t-pill ${cls}" onclick="selectTask(${i})">${icon}<span>Task ${i + 1}</span></button>`;
+  });
+  pillsWrap.innerHTML = html;
+  document.getElementById('done-counter').textContent = `${doneCnt}/${tasks.length}`;
+  document.getElementById('progress-rail-fill').style.width = `${Math.round((doneCnt / tasks.length) * 100)}%`;
+
+  const fb = document.getElementById('feedback-box');
+  if (state.tIdx === -1) {
+    document.getElementById('prompt-title').textContent = `${proj.title} — Project Overview`;
+    document.getElementById('dom-pill').textContent = `${tasks.length} Tasks`;
+    let ov = escapeHtml(proj.overview);
+    if (proj.extra_files && proj.extra_files.length) {
+      const names = proj.extra_files.map(f => `<span class="hl-str">${escapeHtml(f.split('/').pop())}</span>`).join(', ');
+      ov += `<br><br><strong>Source file(s) in Project Folder:</strong> ${names}`;
+    }
+    document.getElementById('prompt-text').innerHTML = ov;
+    fb.classList.add('hidden');
+  } else {
+    const task = tasks[state.tIdx];
+    const domName = catalog.domains[task.domain] || task.domain;
+    document.getElementById('prompt-title').textContent = `${proj.title}  •  Task ${state.tIdx + 1} of ${tasks.length}`;
+    document.getElementById('dom-pill').textContent = `${task.domain}: ${domName}`;
+    document.getElementById('prompt-text').innerHTML = formatPrompt(task.prompt);
+
+    if (pGrade && pGrade.tasks[state.tIdx]) {
+      const tres = pGrade.tasks[state.tIdx];
+      fb.className = 'feedback-box ' + (tres.passed ? 'pass' : 'fail');
+      fb.innerHTML = `<span style="margin-top:2px">${tres.passed ? ICON_CHECK : ICON_CROSS}</span><div>${tres.details.map(d => escapeHtml(d)).join('<br>')}</div>`;
+    } else {
+      fb.classList.add('hidden');
+    }
+  }
+
+  const curKey = `${state.pIdx}:${state.tIdx}`;
+  document.getElementById('btn-complete').className = 'btn btn-ghost btn-sm' + (state.tIdx >= 0 && state.completed[curKey] ? ' active-green' : '');
+  document.getElementById('btn-review').className = 'btn btn-ghost btn-sm' + (state.tIdx >= 0 && state.review[curKey] ? ' active-amber' : '');
+
+  const helpPanel = document.getElementById('help-panel');
+  if (state.mode === 'training' && state.helpOpen && state.tIdx >= 0) {
+    const steps = tasks[state.tIdx].help_steps;
+    document.getElementById('help-list').innerHTML = steps.map((s, idx) =>
+      `<li class="help-step"><span class="step-num">${idx + 1}</span><span>${formatPrompt(s)}</span></li>`
+    ).join('');
+    helpPanel.classList.remove('hidden');
+    document.getElementById('btn-help-lbl').textContent = 'Hide Help';
+  } else {
+    helpPanel.classList.add('hidden');
+    document.getElementById('btn-help-lbl').textContent = 'Show Help';
+  }
+}
+
+function selectTask(i) { state.tIdx = i; renderExam(); }
+function prevTask() {
+  if (state.tIdx > -1) { state.tIdx--; renderExam(); }
+  else if (state.pIdx > 0) switchProject(state.pIdx - 1, true);
+}
+function nextTask() {
+  const tasks = currentProject().tasks;
+  if (state.tIdx < tasks.length - 1) { state.tIdx++; renderExam(); }
+  else if (state.pIdx < state.exam.projects.length - 1) switchProject(state.pIdx + 1, false);
+}
+
+async function switchProject(newIdx, goLastTask = false) {
+  if (newIdx === state.pIdx) return;
+  const oldIdx = state.pIdx;
+  state.pIdx = newIdx;
+  state.tIdx = goLastTask ? currentProject().tasks.length - 1 : 0;
+  renderExam();
+  await apiPost('/api/switch_project', {
+    exam_id: state.exam.id,
+    old_idx: oldIdx,
+    new_idx: newIdx,
+    dock_height: getDockHeightPx(),
+    topmost: state.pinned,
+  });
+}
+
+function onProjectSelect(val) { switchProject(parseInt(val, 10)); }
+function prevProject() { if (state.pIdx > 0) switchProject(state.pIdx - 1); }
+function nextProject() { if (state.pIdx < state.exam.projects.length - 1) switchProject(state.pIdx + 1); }
+
+function toggleCompleted() {
+  if (state.tIdx < 0) return;
+  const k = `${state.pIdx}:${state.tIdx}`;
+  state.completed[k] = !state.completed[k];
+  if (state.completed[k]) state.review[k] = false;
+  persistFlags();
+  renderExam();
+}
+function toggleReview() {
+  if (state.tIdx < 0) return;
+  const k = `${state.pIdx}:${state.tIdx}`;
+  state.review[k] = !state.review[k];
+  if (state.review[k]) state.completed[k] = false;
+  persistFlags();
+  renderExam();
+}
+function toggleHelp() {
+  if (state.mode !== 'training') return;
+  state.helpOpen = !state.helpOpen;
+  if (state.helpOpen && state.tIdx < 0) state.tIdx = 0;
+  renderExam();
+}
+async function toggleDockHeight() {
+  state.compact = !state.compact;
+  document.getElementById('btn-size').textContent = state.compact ? 'Expand' : 'Compact';
+  await snapBoth();
+}
+async function snapBoth() {
+  await apiPost('/api/dock_layout', { dock_height: getDockHeightPx(), topmost: state.pinned });
+}
+async function togglePin() {
+  state.pinned = !state.pinned;
+  const b = document.getElementById('btn-pin');
+  b.textContent = state.pinned ? 'Pin: On' : 'Pin: Off';
+  b.classList.toggle('active', state.pinned);
+  await snapBoth();
+}
+
+async function gradeCurrentProject() {
+  if (state.mode !== 'training') return;
+  showToast('Saving Excel & grading project...', '');
+  const resp = await apiPost('/api/grade_project', { exam_id: state.exam.id, project_idx: state.pIdx });
+  if (!resp.ok) { showToast(resp.error || 'Grading failed', 'err'); return; }
+  state.grades[state.pIdx] = resp.result;
+  if (state.tIdx < 0) state.tIdx = 0;
+  renderExam();
+  const passed = resp.result.tasks.filter(t => t.passed).length;
+  const total = resp.result.tasks.length;
+  showToast(`Project Graded: ${passed}/${total} Tasks Passed`, passed === total ? 'ok' : 'err');
+}
+
+async function restartProject() {
+  const ok = await showConfirm(
+    'Restart Project',
+    `Reset "${currentProject().title}" back to its pristine starter workbook? All edits in this workbook will be lost.`,
+    'Restart Project',
+    true
+  );
+  if (!ok) return;
+  await apiPost('/api/restart_project', {
+    exam_id: state.exam.id,
+    project_idx: state.pIdx,
+    dock_height: getDockHeightPx(),
+    topmost: state.pinned,
+  });
+  delete state.grades[state.pIdx];
+  currentProject().tasks.forEach((_, i) => {
+    delete state.completed[`${state.pIdx}:${i}`];
+    delete state.review[`${state.pIdx}:${i}`];
+  });
+  persistFlags();
+  renderExam();
+  showToast('Project reset to pristine template.', 'ok');
+}
+
+async function returnToLauncher() {
+  const ok = await showConfirm(
+    'Return to Dashboard',
+    'Save your active workbook and return to the Dashboard? Your files and flags remain saved so you can resume anytime.',
+    'Save & Return',
+    false
+  );
+  if (!ok) return;
+  stopTimer();
+  await apiPost('/api/save_current', { exam_id: state.exam.id, project_idx: state.pIdx });
+  await apiPost('/api/center_window', {});
+  loadLauncher();
+}
+
+// =========================================================
+// TIMER
+// =========================================================
+function startTimer() {
+  stopTimer();
+  updateTimerUI();
+  state.timerId = setInterval(() => {
+    if (state.paused) return;
+    state.elapsedSec++;
+    if (state.remainingSec > 0) state.remainingSec--;
+    updateTimerUI();
+    if (state.remainingSec === 0 && state.mode === 'testing') {
+      stopTimer();
+      showToast('Time expired! Grading your exam...', 'err');
+      finishExam(true);
+    }
+  }, 1000);
+}
+function stopTimer() { if (state.timerId) { clearInterval(state.timerId); state.timerId = null; } }
+function togglePause() {
+  state.paused = !state.paused;
+  document.getElementById('btn-pause').textContent = state.paused ? 'Resume' : 'Pause';
+}
+function updateTimerUI() {
+  const m = String(Math.floor(state.remainingSec / 60)).padStart(2, '0');
+  const s = String(state.remainingSec % 60).padStart(2, '0');
+  document.getElementById('timer-text').textContent = `${m}:${s}`;
+  const el = document.getElementById('timer-pill');
+  el.className = 'timer-pill' + (state.remainingSec <= 180 ? ' red' : state.remainingSec <= 600 ? ' amber' : '');
+}
+
+// =========================================================
+// MODALS
+// =========================================================
+function openSummaryModal() {
+  const body = document.getElementById('summary-body');
+  body.innerHTML = state.exam.projects.map((p, pi) => {
+    const pills = p.tasks.map((_, ti) => {
+      const k = `${pi}:${ti}`;
+      let cls = '';
+      let icon = '';
+      if (state.completed[k]) { cls = 'done'; icon = ICON_CHECK; }
+      else if (state.review[k]) { cls = 'review'; icon = ICON_FLAG; }
+      return `<button class="t-pill ${cls}" onclick="jumpTo(${pi},${ti})">${icon}<span>T${ti + 1}</span></button>`;
+    }).join(' ');
+    return `<div class="sum-row"><span class="sum-proj-name">P${pi + 1}: ${escapeHtml(p.title.split(': ').slice(1).join(': ') || p.title)}</span><div style="display:flex;gap:5px">${pills}</div></div>`;
+  }).join('');
+  document.getElementById('summary-modal').classList.remove('hidden');
+}
+function closeSummaryModal() { document.getElementById('summary-modal').classList.add('hidden'); }
+function openShortcutsModal() { document.getElementById('shortcuts-modal').classList.remove('hidden'); }
+function closeShortcutsModal() { document.getElementById('shortcuts-modal').classList.add('hidden'); }
+async function jumpTo(pi, ti) {
+  closeSummaryModal();
+  if (pi !== state.pIdx) await switchProject(pi);
+  state.tIdx = ti;
+  renderExam();
+}
+
+// =========================================================
+// FINISH EXAM & SCORE REPORT
+// =========================================================
+async function finishExam(autoTimeout = false) {
+  if (!autoTimeout) {
+    const ok = await showConfirm(
+      'Finish & Grade Exam',
+      'Save all workbooks and grade every project in this exam now?',
+      'Finish & Grade',
+      false
+    );
+    if (!ok) return;
+  }
+  stopTimer();
+  showToast('Grading all projects...', '');
+  const resp = await apiPost('/api/finish_exam', {
+    exam_id: state.exam.id,
+    mode: state.mode,
+    elapsed_sec: state.elapsedSec,
+  });
+  if (!resp.ok) { showToast(resp.error || 'Error finishing exam', 'err'); return; }
+  state.lastReport = resp.summary;
+  state.lastHtmlPath = resp.html_path;
+  state.reportFilter = 'all';
+  await apiPost('/api/center_window', {});
+  renderReport();
+  showView('report');
+}
+
+function setReportFilter(f) { state.reportFilter = f; renderReport(); }
+
+function renderReport() {
+  const s = state.lastReport;
+  const m = String(Math.floor(s.elapsed_seconds / 60)).padStart(2, '0');
+  const sec = String(s.elapsed_seconds % 60).padStart(2, '0');
+  document.getElementById('rep-title').textContent = `Score Report — ${s.exam_title}`;
+  document.getElementById('rep-subtitle').textContent = `Mode: ${s.mode.toUpperCase()} • Time: ${m}:${sec} • ${s.timestamp}`;
+  document.getElementById('rep-score').textContent = `${s.scaled_score} / 1000`;
+  const stEl = document.getElementById('rep-status');
+  stEl.textContent = s.passed_exam
+    ? `PASSED (${s.passed_tasks}/${s.total_tasks} Tasks)`
+    : `NOT PASSED (${s.passed_tasks}/${s.total_tasks} Tasks)`;
+  stEl.className = 'badge ' + (s.passed_exam ? 'badge-pass' : 'badge-fail');
+
+  // Radial gauge animation
+  const ring = document.getElementById('rep-gauge-ring');
+  const circ = 163.36;
+  const ratio = Math.max(0, Math.min(1, s.scaled_score / 1000));
+  ring.style.strokeDashoffset = String(circ * (1 - ratio));
+  ring.style.stroke = s.scaled_score >= 700 ? '#10b981' : (s.scaled_score >= 500 ? '#f59e0b' : '#ef4444');
+
+  let domHtml = '';
+  for (const [code, name] of Object.entries(catalog.domains)) {
+    const d = s.domain_stats[code] || { passed: 0, total: 0 };
+    const pct = d.total ? Math.round((d.passed / d.total) * 100) : 0;
+    const col = pct >= 70 ? '#10b981' : (pct >= 50 ? '#f59e0b' : '#ef4444');
+    domHtml += `
+      <div class="dom-row">
+        <div><strong>${code}</strong> &mdash; ${escapeHtml(name)}</div>
+        <div style="text-align:center">${d.passed}/${d.total}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div>
+        <div style="text-align:right;font-weight:700">${pct}%</div>
+      </div>`;
+  }
+
+  let projHtml = '';
+  s.projects.forEach(pr => {
+    const pPass = pr.tasks.filter(t => t.passed).length;
+    const filtered = pr.tasks.filter(t =>
+      state.reportFilter === 'all' ||
+      (state.reportFilter === 'fail' && !t.passed) ||
+      (state.reportFilter === 'pass' && t.passed)
+    );
+    if (!filtered.length) return;
+    const tasksHtml = filtered.map(t => {
+      const sol = !t.passed
+        ? `<details class="rep-sol"><summary>Step-by-Step Solution</summary><ol style="padding-left:18px;margin-top:4px">${t.help_steps.map(x => `<li>${formatPrompt(x)}</li>`).join('')}</ol></details>`
+        : '';
+      return `
+        <div class="rep-task">
+          <div class="rep-task-head">
+            <span class="badge ${t.passed ? 'badge-pass' : 'badge-fail'}">${t.passed ? 'PASS' : 'FAIL'}</span>
+            <strong>${escapeHtml(t.task_id)}</strong>
+            <span class="dom-pill">${escapeHtml(t.domain)}</span>
+          </div>
+          <div style="font-size:13px">${formatPrompt(t.prompt)}</div>
+          <ul class="rep-diag">${t.details.map(d => `<li>${escapeHtml(d)}</li>`).join('')}</ul>
+          ${sol}
+        </div>`;
+    }).join('');
+    projHtml += `
+      <div class="report-card">
+        <h3><span>${escapeHtml(pr.title)}</span><span style="font-size:12.5px;color:var(--muted)">${pPass}/${pr.tasks.length} Passed</span></h3>
+        ${tasksHtml}
+      </div>`;
+  });
+
+  document.getElementById('report-body').innerHTML = `
+    <div class="report-card">
+      <h3>MO-210 Domain Performance</h3>
+      ${domHtml}
+    </div>
+    ${projHtml || '<div class="report-card"><p style="color:var(--green);font-weight:600">No tasks match this filter.</p></div>'}
+  `;
+}
+
+async function openHtmlReport() { if (state.lastHtmlPath) await apiPost('/api/open_file', { path: state.lastHtmlPath }); }
+async function backToDashboardFromReport() { await apiPost('/api/center_window', {}); loadLauncher(); }
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeSummaryModal(); closeShortcutsModal(); return; }
+  if (document.getElementById('view-exam').classList.contains('hidden')) return;
+  if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); nextTask(); }
+  else if (e.altKey && e.key === 'ArrowLeft') { e.preventDefault(); prevTask(); }
+  else if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); nextProject(); }
+  else if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); prevProject(); }
+  else if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); toggleCompleted(); }
+  else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); toggleHelp(); }
+  else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'g') { e.preventDefault(); gradeCurrentProject(); }
+});
+
+loadLauncher();
+</script>
+</body>
+</html>
