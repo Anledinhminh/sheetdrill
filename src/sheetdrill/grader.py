@@ -290,7 +290,7 @@ def _check_single(
         fam = spec.get("color_family", "blue").lower()
         if tc.type == "rgb" and tc.rgb and len(tc.rgb) >= 6:
             hex6 = tc.rgb[-6:]
-            r, g, b = int(hex6[0:2], 16), int(hex6[2:4], 16), int(hex6[4:6], 16)
+            r, _g, b = int(hex6[0:2], 16), int(hex6[2:4], 16), int(hex6[4:6], 16)
             if fam == "blue" and b >= 120 and b > r + 15:
                 return True, f"Tab color is Blue (#{hex6})."
             return False, f"Tab color (#{hex6}) does not appear to be {fam}."
