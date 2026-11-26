@@ -63,9 +63,10 @@ def _get_sheet_xml_map(zf: zipfile.ZipFile) -> Dict[str, str]:
         rid = rel.attrib.get("Id")
         target = rel.attrib.get("Target", "")
         if rid and target:
-            if not target.startswith("xl/"):
-                target = "xl/" + target.lstrip("/")
-            rel_map[rid] = target
+            clean = target.lstrip("/")
+            if not clean.startswith("xl/"):
+                clean = "xl/" + clean
+            rel_map[rid] = clean
 
     for elem in wb_root.iter():
         if elem.tag.endswith("}sheet") or elem.tag == "sheet":
@@ -93,6 +94,9 @@ def _get_rels_for_part(zf: zipfile.ZipFile, part_path: str) -> Dict[str, str]:
         target = rel.attrib.get("Target", "")
         if not rid or not target:
             continue
+        if target.startswith("/"):
+            out[rid] = target.lstrip("/")
+            continue
         # Resolve relative paths like ../charts/chart1.xml
         base_parts = p.parent.as_posix().split("/")
         for seg in target.split("/"):
@@ -103,6 +107,75 @@ def _get_rels_for_part(zf: zipfile.ZipFile, part_path: str) -> Dict[str, str]:
                 base_parts.append(seg)
         out[rid] = "/".join(base_parts)
     return out
+
+
+_THEME_COLOR_ORDER = (
+    "lt1",
+    "dk1",
+    "lt2",
+    "dk2",
+    "accent1",
+    "accent2",
+    "accent3",
+    "accent4",
+    "accent5",
+    "accent6",
+    "hlink",
+    "folHlink",
+)
+
+
+def _expand_sqref(sqref: str) -> set[str]:
+    """Expand an Excel sqref string (single or space-separated ranges) into uppercase cell coordinates."""
+    cells: set[str] = set()
+    if not sqref:
+        return cells
+    for part in str(sqref).split():
+        token = part.split("!")[-1].replace("$", "").replace("'", "").strip().upper()
+        if not token:
+            continue
+        try:
+            min_c, min_r, max_c, max_r = range_boundaries(token)
+        except Exception:
+            continue
+        if min_c is None or min_r is None or max_c is None or max_r is None:
+            continue
+        for r in range(min_r, max_r + 1):
+            for c in range(min_c, max_c + 1):
+                cells.add(f"{openpyxl.utils.get_column_letter(c)}{r}")
+    return cells
+
+
+def _resolve_theme_rgb(zf: zipfile.ZipFile, theme_idx: int) -> Optional[str]:
+    """Resolve an OpenXML CT_Color theme index (0..11) to a 6-digit hex RGB string via xl/theme/theme1.xml."""
+    if theme_idx < 0 or theme_idx >= len(_THEME_COLOR_ORDER):
+        return None
+    theme_root = _read_xml_from_zip(zf, "xl/theme/theme1.xml")
+    if theme_root is None:
+        return None
+    slot_name = _THEME_COLOR_ORDER[theme_idx]
+    for elem in theme_root.iter():
+        if elem.tag.split("}")[-1] != "clrScheme":
+            continue
+        for child in elem:
+            if child.tag.split("}")[-1] == slot_name:
+                for sub in child:
+                    stag = sub.tag.split("}")[-1]
+                    if stag == "srgbClr" and sub.attrib.get("val"):
+                        return sub.attrib["val"][-6:].upper()
+                    if stag == "sysClr" and sub.attrib.get("lastClr"):
+                        return sub.attrib["lastClr"][-6:].upper()
+        break
+    return None
+
+
+def _is_blue_hex(hex6: str) -> bool:
+    """Return True if a 6-char hex RGB color belongs to the Blue color family."""
+    if not hex6 or len(hex6) < 6:
+        return False
+    hex6 = hex6[-6:]
+    r, g, b = int(hex6[0:2], 16), int(hex6[2:4], 16), int(hex6[4:6], 16)
+    return b >= 80 and b > r + 15 and b >= g - 10
 
 
 def _extract_formula_str(raw: Any) -> Optional[str]:
@@ -300,7 +373,13 @@ def _match_chart_spec(charts: List[Dict[str, Any]], spec: dict) -> Tuple[bool, s
                 err.append(f"Alt Text is '{ch['alt_text']}', expected '{spec['alt_text']}'")
         if "series_ref_contains" in spec:
             needle = spec["series_ref_contains"].upper()
-            if not any(needle in r.upper() for r in ch["series_refs"]):
+            col_m = re.fullmatch(r"\$([A-Z]+)\$", needle)
+            if col_m:
+                col_re = re.compile(rf"(?:^|!|\$){re.escape(col_m.group(1))}\$?\d")
+                matched_ref = any(needle in r.upper() or col_re.search(r.upper()) for r in ch["series_refs"])
+            else:
+                matched_ref = any(needle in r.upper() for r in ch["series_refs"])
+            if not matched_ref:
                 ok = False
                 err.append(f"chart data series does not reference '{needle}'")
         if ok:
@@ -362,13 +441,16 @@ def _check_single(
         fam = spec.get("color_family", "blue").lower()
         if tc.type == "rgb" and tc.rgb and len(tc.rgb) >= 6:
             hex6 = tc.rgb[-6:]
-            r, _g, b = int(hex6[0:2], 16), int(hex6[2:4], 16), int(hex6[4:6], 16)
-            if fam == "blue" and b >= 120 and b > r + 15:
+            if fam == "blue" and _is_blue_hex(hex6):
                 return True, f"Tab color is Blue (#{hex6})."
             return False, f"Tab color (#{hex6}) does not appear to be {fam}."
         if tc.type == "theme":
-            # In standard Office themes, 4 (Accent 1), 8 (Accent 5), 9 (Accent 6), 5 are commonly blue
-            if fam == "blue" and tc.theme in (3, 4, 5, 8, 9):
+            resolved = _resolve_theme_rgb(zf, int(tc.theme)) if tc.theme is not None else None
+            if resolved is not None:
+                if fam == "blue" and _is_blue_hex(resolved):
+                    return True, f"Tab color is Blue theme index {tc.theme} (#{resolved})."
+                return False, f"Tab theme color index {tc.theme} (#{resolved}) does not appear to be {fam}."
+            if fam == "blue" and tc.theme in (3, 4, 5, 7, 8, 9):
                 return True, f"Tab color is set to Blue theme index {tc.theme}."
             return False, f"Tab theme color index {tc.theme} is not a Blue theme accent."
         return True, "Tab color is set."
@@ -589,7 +671,7 @@ def _check_single(
         if not (tbl.totalsRowShown or (tbl.totalsRowCount and tbl.totalsRowCount >= 1)):
             return False, f"Total Row is not enabled on table '{name}'."
         coord = spec["total_cell"]
-        raw = str(ws_f[coord].value or "")
+        raw = _extract_formula_str(ws_f[coord].value) or ""
         val = ws_v[coord].value
         code = spec.get("subtotal_code", "109")
         fn_alt = "SUM" if code == "109" else ("AVERAGE" if code == "101" else "")
@@ -661,19 +743,39 @@ def _check_single(
 
     if ctype == "filter_active":
         s = spec["sheet"]
+        sx = sheet_xml_map.get(s)
+        if not sx:
+            return False, f"Worksheet '{s}' not found."
         target_val = spec["filter_value"].lower()
+        sheet_rels = _get_rels_for_part(zf, sx)
+        table_paths = [
+            t for t in sheet_rels.values()
+            if "/tables/" in t or t.startswith("xl/tables/")
+        ]
+        xml_targets = [sx, *table_paths]
         found_in_xml = False
-        # Inspect both table XMLs and sheet XML for <filter val="Suite"/> or <customFilter val="Suite"/>
-        for name in zf.namelist():
-            if name.startswith("xl/tables/table") or name == sheet_xml_map.get(s):
-                root = _read_xml_from_zip(zf, name)
-                if root is None:
-                    continue
-                for elem in root.iter():
-                    if elem.tag.split("}")[-1] in ("filter", "customFilter"):
-                        if elem.attrib.get("val", "").lower() == target_val:
-                            found_in_xml = True
-                            break
+        for name in xml_targets:
+            root = _read_xml_from_zip(zf, name)
+            if root is None:
+                continue
+            for elem in root.iter():
+                tag = elem.tag.split("}")[-1]
+                if tag == "filters":
+                    vals = [
+                        f.attrib.get("val", "").lower()
+                        for f in elem
+                        if f.tag.split("}")[-1] == "filter"
+                    ]
+                    if vals == [target_val]:
+                        found_in_xml = True
+                        break
+                elif tag == "customFilter":
+                    op = elem.attrib.get("operator", "equal").lower()
+                    if op in ("", "equal") and elem.attrib.get("val", "").lower() == target_val:
+                        found_in_xml = True
+                        break
+            if found_in_xml:
+                break
         if found_in_xml:
             return True, f"Active filter for '{spec['filter_value']}' verified."
         return False, f"No active AutoFilter criteria matching '{spec['filter_value']}' found on '{s}'."
@@ -906,11 +1008,12 @@ def _check_single(
         if s not in wb_f.sheetnames:
             return False, f"Worksheet '{s}' not found."
         ws = wb_f[s]
-        exp_rng = _norm_ref(spec["range"])
+        exp_cells = _expand_sqref(spec["range"])
         exp_type = spec["rule_type"]
+        matched_cells: set[str] = set()
         for cf in ws.conditional_formatting:
-            sqref = _norm_ref(str(cf.sqref))
-            if exp_rng not in sqref:
+            cf_cells = _expand_sqref(str(cf.sqref))
+            if not (exp_cells & cf_cells):
                 continue
             for rule in cf.rules:
                 if rule.type != exp_type:
@@ -921,7 +1024,46 @@ def _check_single(
                     f_str = " ".join(str(x) for x in (rule.formula or []))
                     if spec["formula_contains"] not in f_str:
                         continue
+                matched_cells |= cf_cells
+        if exp_cells and exp_cells.issubset(matched_cells):
+            return True, f"Conditional formatting ({exp_type}) verified on {s}!{spec['range']}."
+
+        # Fallback: inspect raw worksheet XML including <x14:conditionalFormatting> extensions
+        sx = sheet_xml_map.get(s)
+        s_root = _read_xml_from_zip(zf, sx) if sx else None
+        if s_root is not None:
+            xml_matched_cells: set[str] = set()
+            for elem in s_root.iter():
+                if elem.tag.split("}")[-1] != "conditionalFormatting":
+                    continue
+                sqref_txt = elem.attrib.get("sqref", "")
+                if not sqref_txt:
+                    for sub in elem:
+                        if sub.tag.split("}")[-1] == "sqref" and sub.text:
+                            sqref_txt = sub.text
+                            break
+                cf_cells = _expand_sqref(sqref_txt)
+                if not (exp_cells & cf_cells):
+                    continue
+                for sub in elem:
+                    if sub.tag.split("}")[-1] != "cfRule":
+                        continue
+                    if sub.attrib.get("type", "") != exp_type:
+                        continue
+                    if "operator" in spec and sub.attrib.get("operator", "") != spec["operator"]:
+                        continue
+                    if "formula_contains" in spec:
+                        f_vals = [
+                            (f_el.text or "")
+                            for f_el in sub
+                            if f_el.tag.split("}")[-1] in ("formula", "f")
+                        ]
+                        if spec["formula_contains"] not in " ".join(f_vals):
+                            continue
+                    xml_matched_cells |= cf_cells
+            if exp_cells and exp_cells.issubset(xml_matched_cells):
                 return True, f"Conditional formatting ({exp_type}) verified on {s}!{spec['range']}."
+
         return False, f"Expected Conditional Formatting ({exp_type}) not found on {s}!{spec['range']}."
 
     if ctype == "no_conditional_formatting":
@@ -929,12 +1071,27 @@ def _check_single(
         if s not in wb_f.sheetnames:
             return False, f"Worksheet '{s}' not found."
         ws = wb_f[s]
-        exp_rng = _norm_ref(spec["range"])
+        exp_cells = _expand_sqref(spec["range"])
         for cf in ws.conditional_formatting:
-            sqref = _norm_ref(str(cf.sqref))
-            if exp_rng in sqref or any(part in exp_rng for part in sqref.split()):
-                if len(cf.rules) > 0:
-                    return False, f"Conditional Formatting rules still exist on {s}!{cf.sqref}."
+            if len(cf.rules) > 0 and (exp_cells & _expand_sqref(str(cf.sqref))):
+                return False, f"Conditional Formatting rules still exist on {s}!{cf.sqref}."
+        sx = sheet_xml_map.get(s)
+        s_root = _read_xml_from_zip(zf, sx) if sx else None
+        if s_root is not None:
+            for elem in s_root.iter():
+                if elem.tag.split("}")[-1] != "conditionalFormatting":
+                    continue
+                has_rule = any(sub.tag.split("}")[-1] == "cfRule" for sub in elem)
+                if not has_rule:
+                    continue
+                sqref_txt = elem.attrib.get("sqref", "")
+                if not sqref_txt:
+                    for sub in elem:
+                        if sub.tag.split("}")[-1] == "sqref" and sub.text:
+                            sqref_txt = sub.text
+                            break
+                if exp_cells & _expand_sqref(sqref_txt):
+                    return False, f"Conditional Formatting rules still exist on {s}!{sqref_txt}."
         return True, f"Conditional Formatting cleared from {s}!{spec['range']}."
 
     if ctype == "sparkline":
@@ -946,13 +1103,8 @@ def _check_single(
         if root is None:
             return False, f"Unable to parse XML for '{s}'."
         exp_type = spec["spark_type"]  # 'line', 'column', 'stacked'
-        exp_loc = _norm_ref(spec["location"])
-        min_c, min_r, max_c, max_r = range_boundaries(exp_loc)
-        expected_cells = {
-            f"{openpyxl.utils.get_column_letter(c)}{r}"
-            for r in range(min_r, max_r + 1)
-            for c in range(min_c, max_c + 1)
-        }
+        expected_cells = _expand_sqref(spec["location"])
+        matched_cells: set[str] = set()
         for elem in root.iter():
             if elem.tag.split("}")[-1] != "sparklineGroup":
                 continue
@@ -963,12 +1115,11 @@ def _check_single(
                 continue
             if spec.get("negative_points") and elem.attrib.get("negative") != "1":
                 continue
-            found_locs = set()
             for sub in elem.iter():
                 if sub.tag.split("}")[-1] == "sqref" and sub.text:
-                    found_locs.add(_norm_ref(sub.text))
-            if expected_cells.issubset(found_locs):
-                return True, f"Sparklines ({exp_type}) verified in {s}!{spec['location']}."
+                    matched_cells |= _expand_sqref(sub.text)
+        if expected_cells and expected_cells.issubset(matched_cells):
+            return True, f"Sparklines ({exp_type}) verified in {s}!{spec['location']}."
         return False, f"Expected Sparklines ({exp_type}) in {s}!{spec['location']} with requested options not found."
 
     # ------------------------------------------------------------------
@@ -1008,6 +1159,59 @@ def _check_single(
     return False, f"Unknown check type: {ctype}"
 
 
+def _evaluate_task(
+    wb_f: openpyxl.Workbook,
+    wb_v: openpyxl.Workbook,
+    zf: zipfile.ZipFile,
+    sheet_xml_map: Dict[str, str],
+    task: dict,
+) -> Dict[str, Any]:
+    """Evaluate all checks for a single task dictionary."""
+    all_ok = True
+    details: List[str] = []
+    for check in task["checks"]:
+        try:
+            ok, msg = _check_single(wb_f, wb_v, zf, sheet_xml_map, check)
+        except Exception as exc:
+            ok, msg = False, f"Evaluation error: {exc}"
+        if not ok:
+            all_ok = False
+        prefix = "[PASS]" if ok else "[FAIL]"
+        details.append(f"{prefix} {check['desc']} -> {msg}")
+    return {
+        "task_id": task["id"],
+        "domain": task["domain"],
+        "prompt": task["prompt"],
+        "help_steps": task["help_steps"],
+        "passed": all_ok,
+        "details": details,
+    }
+
+
+def grade_single_task(project: dict, task_idx: int, xlsx_path: Path) -> Dict[str, Any]:
+    """Grade one specific task inside a project workbook."""
+    task = project["tasks"][task_idx]
+    if not xlsx_path.exists():
+        return {
+            "task_id": task["id"],
+            "domain": task["domain"],
+            "prompt": task["prompt"],
+            "help_steps": task["help_steps"],
+            "passed": False,
+            "details": ["Workbook file does not exist."],
+        }
+
+    wb_f = openpyxl.load_workbook(xlsx_path, data_only=False)
+    wb_v = openpyxl.load_workbook(xlsx_path, data_only=True)
+    try:
+        with zipfile.ZipFile(xlsx_path, "r") as zf:
+            sheet_xml_map = _get_sheet_xml_map(zf)
+            return _evaluate_task(wb_f, wb_v, zf, sheet_xml_map, task)
+    finally:
+        wb_f.close()
+        wb_v.close()
+
+
 def grade_project(project: dict, xlsx_path: Path) -> Dict[str, Any]:
     """Grade all tasks in a single project workbook."""
     results: List[Dict[str, Any]] = []
@@ -1031,27 +1235,7 @@ def grade_project(project: dict, xlsx_path: Path) -> Dict[str, Any]:
         with zipfile.ZipFile(xlsx_path, "r") as zf:
             sheet_xml_map = _get_sheet_xml_map(zf)
             for task in project["tasks"]:
-                all_ok = True
-                details: List[str] = []
-                for check in task["checks"]:
-                    try:
-                        ok, msg = _check_single(wb_f, wb_v, zf, sheet_xml_map, check)
-                    except Exception as exc:
-                        ok, msg = False, f"Evaluation error: {exc}"
-                    if not ok:
-                        all_ok = False
-                    prefix = "[PASS]" if ok else "[FAIL]"
-                    details.append(f"{prefix} {check['desc']} -> {msg}")
-                results.append(
-                    {
-                        "task_id": task["id"],
-                        "domain": task["domain"],
-                        "prompt": task["prompt"],
-                        "help_steps": task["help_steps"],
-                        "passed": all_ok,
-                        "details": details,
-                    }
-                )
+                results.append(_evaluate_task(wb_f, wb_v, zf, sheet_xml_map, task))
     finally:
         wb_f.close()
         wb_v.close()

@@ -322,6 +322,38 @@ class ExcelController:
             logger.debug("Close workbook skipped for %s: %s", path.name, exc)
             return False
 
+    def focus_sheet(self, path: Path, sheet_name: str, cell: Optional[str] = None) -> bool:
+        """Activate a visible worksheet (and optional cell) inside an open Excel workbook."""
+        if not IS_WINDOWS or win32com is None:
+            return False
+        try:
+            wb = self._find_open_workbook(path)
+            if wb is None:
+                return False
+            target_ws = None
+            target_lower = sheet_name.lower()
+            for ws in wb.Sheets:
+                if str(ws.Name).lower() == target_lower:
+                    target_ws = ws
+                    break
+            if target_ws is None:
+                return False
+            # Do not activate hidden/veryHidden sheets (e.g. unhide tasks)
+            if int(target_ws.Visible) != -1:
+                return False
+            target_ws.Activate()
+            if cell:
+                try:
+                    target_ws.Range(cell).Select()
+                except Exception:
+                    pass
+            return True
+        except Exception as exc:
+            if self._is_com_rejected(exc):
+                return False
+            logger.debug("Focus sheet skipped for %s!%s: %s", path.name, sheet_name, exc)
+            return False
+
     def snapshot_for_grading(self, path: Path) -> Path:
         """Save open workbook and copy to a temp file for lock-free openpyxl/XML grading."""
         self.save_workbook(path, raise_on_busy=True)

@@ -89,6 +89,8 @@ python -m sheetdrill --port 8765 --debug   # Fixed port + verbose logs
 | `Alt + Down` / `Alt + Up` | Next / Previous Project |
 | `Ctrl + Enter` | Toggle Mark Completed |
 | `Ctrl + Shift + H` | Toggle Step-by-Step Help (Training Mode) |
+| `Ctrl + Shift + C` | Check Active Task (Training Mode) |
+| `Ctrl + Shift + F` | Focus Task Sheet in Excel (Training Mode) |
 | `Ctrl + Shift + G` | Grade Active Project (Training Mode) |
 | `Esc` | Close active modal |
 
@@ -117,6 +119,14 @@ python -m sheetdrill --port 8765 --debug   # Fixed port + verbose logs
 
 ```bash
 python -m unittest discover -s tests -v
+```
+
+*(Optional on Windows with Microsoft Excel installed — solves and grades all 90 tasks through real Excel COM:)*
+
+```powershell
+$env:SHEETDRILL_LIVE_EXCEL="1"
+$env:PYTHONPATH="src"
+python -m unittest discover -s tests -p "test_live_excel_roundtrip.py" -v
 ```
 
 ---

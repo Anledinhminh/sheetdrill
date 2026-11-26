@@ -5,6 +5,20 @@ All notable changes to **SheetDrill** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-26
+
+### Added
+- **Single-Task Instant Check (`Check Task`, `Ctrl+Shift+C`):** Added `/api/grade_task` and `grader.grade_single_task()` so Training Mode learners can verify the active task immediately without grading all tasks in the project.
+- **Jump-to-Sheet Focus (`Go to Sheet`, `Ctrl+Shift+F`):** Added `/api/focus_task` and `ExcelController.focus_sheet()` to activate the target visible worksheet and starting cell in Microsoft Excel directly from the exam bar.
+- **Live-Excel 90-Task Round-Trip Verification Suite:** Added `tests/test_live_excel_roundtrip.py` (opt-in via `SHEETDRILL_LIVE_EXCEL=1` on Windows) driving real Microsoft Excel 365 via COM to solve and save all 18 projects (90 tasks) and verify 90/90 PASS.
+
+### Fixed
+- **Root-relative OPC target normalization:** Fixed `_get_sheet_xml_map()` and `_get_rels_for_part()` so leading `/` targets (e.g. `/xl/worksheets/sheet1.xml`, `/xl/drawings/drawing1.xml`) resolve cleanly without double `xl/xl/` prefixes.
+- **Excel 365 Tab Color resolution:** Added `xl/theme/theme1.xml` `<a:clrScheme>` lookup (`_resolve_theme_rgb`) and relaxed blue-channel thresholds so Excel 365 Aptos Blue accents and Standard Dark Blue (`#002060`) pass accurately.
+- **Conditional Formatting (`x14` extensions & partial clears):** Added XML fallback for `<x14:conditionalFormatting>` Data Bars and cell-set coverage checks (`_expand_sqref`) so split/extended rules pass and partial rule removals fail properly.
+- **Worksheet-scoped & exclusive AutoFilters:** Scoped `filter_active` to the target worksheet and its linked tables, rejecting multi-select filters when an exclusive value is required.
+- **Multi-group Sparklines & Chart series matching:** Aggregated `<sqref>` cells across matching `<sparklineGroup>` nodes and improved column-letter series matching and `table_total_row` formula extraction.
+
 ## [1.0.2] - 2026-11-26
 
 ### Fixed

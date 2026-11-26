@@ -78,6 +78,50 @@ class TestServer(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 400)
         ctx.exception.close()
 
+    def test_grade_task_and_focus_task_endpoints(self) -> None:
+        # Ensure workspace exists for practice_exam_1
+        self.backend.ensure_workspace(self.backend._exam_by_id("practice_exam_1"), force_reset=False)
+
+        # /api/grade_task on baseline project 0 task 0 returns ok + failed task result
+        payload = json.dumps({"exam_id": "practice_exam_1", "project_idx": 0, "task_idx": 0}).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.base_url}/api/grade_task",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["task_idx"], 0)
+        self.assertEqual(data["result"]["task_id"], "T1")
+        self.assertFalse(data["result"]["passed"])
+
+        # /api/focus_task infers sheet & cell without crashing even when Excel is not open
+        req_f = urllib.request.Request(
+            f"{self.base_url}/api/focus_task",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_f) as resp_f:
+            fdata = json.loads(resp_f.read().decode("utf-8"))
+        self.assertTrue(fdata["ok"])
+        self.assertEqual(fdata["sheet"], "Imported")
+
+        # Out-of-range task_idx returns 400
+        bad_payload = json.dumps({"exam_id": "practice_exam_1", "project_idx": 0, "task_idx": 99}).encode("utf-8")
+        req_bad = urllib.request.Request(
+            f"{self.base_url}/api/grade_task",
+            data=bad_payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(req_bad)
+        self.assertEqual(ctx.exception.code, 400)
+        ctx.exception.close()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,7 +16,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from sheetdrill.catalog import EXAMS
 from sheetdrill.generator import generate_all
-from sheetdrill.grader import compute_exam_summary, export_html_report, grade_project, save_history
+from sheetdrill.grader import (
+    compute_exam_summary,
+    export_html_report,
+    grade_project,
+    grade_single_task,
+    save_history,
+)
 
 
 class TestGrader(unittest.TestCase):
@@ -176,6 +182,212 @@ class TestGrader(unittest.TestCase):
         hist = json.loads((rep_dir / "history.json").read_text(encoding="utf-8"))
         self.assertEqual(len(hist), 1)
         self.assertEqual(hist[0]["exam_id"], exam["id"])
+
+    def test_root_relative_opc_targets_for_sparklines_and_charts(self) -> None:
+        import zipfile
+        from sheetdrill.grader import _get_rels_for_part, _get_sheet_xml_map
+
+        buf_path = Path(self._tmp.name) / "root_rel_spark.xlsx"
+        shutil.copy2(self.tpl_dir / EXAMS[1]["projects"][2]["workbook"], buf_path)
+
+        # Rewrite workbook.xml.rels to use root-relative '/xl/...' targets and inject sparklines
+        spark_xml = (
+            '<extLst xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"'
+            ' xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main">'
+            '<ext uri="{05C60535-1F16-4fd2-B633-F4F36F0B64E0}">'
+            '<x14:sparklineGroups>'
+            '<x14:sparklineGroup type="column">'
+            '<x14:sparklines>'
+            '<x14:sparkline><xm:f>Grades!B3:D3</xm:f><xm:sqref>G3:G12</xm:sqref></x14:sparkline>'
+            '</x14:sparklines>'
+            '</x14:sparklineGroup>'
+            '</x14:sparklineGroups>'
+            '</ext></extLst>'
+        )
+        with zipfile.ZipFile(buf_path, "r") as zin:
+            items = {n: zin.read(n) for n in zin.namelist()}
+        items["xl/_rels/workbook.xml.rels"] = items["xl/_rels/workbook.xml.rels"].replace(
+            b'Target="worksheets/sheet1.xml"',
+            b'Target="/xl/worksheets/sheet1.xml"',
+        )
+        items["xl/worksheets/sheet1.xml"] = items["xl/worksheets/sheet1.xml"].replace(
+            b"</worksheet>",
+            spark_xml.encode("utf-8") + b"</worksheet>",
+        )
+        items["xl/worksheets/_rels/sheet1.xml.rels"] = (
+            b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            b'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            b'<Relationship Id="rId99" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing"'
+            b' Target="/xl/drawings/drawing1.xml"/>'
+            b"</Relationships>"
+        )
+        items["xl/drawings/drawing1.xml"] = (
+            b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            b'<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing"/>'
+        )
+        with zipfile.ZipFile(buf_path, "w") as zout:
+            for k, v in items.items():
+                zout.writestr(k, v)
+
+        with zipfile.ZipFile(buf_path, "r") as zf:
+            smap = _get_sheet_xml_map(zf)
+            self.assertEqual(smap["Grades"], "xl/worksheets/sheet1.xml")
+            srels = _get_rels_for_part(zf, "xl/worksheets/sheet1.xml")
+            self.assertEqual(srels["rId99"], "xl/drawings/drawing1.xml")
+
+        res = grade_single_task(EXAMS[1]["projects"][2], 4, buf_path)
+        self.assertTrue(res["passed"], res["details"])
+
+    def test_tab_color_dark_blue_and_aptos_theme_and_rejects_red(self) -> None:
+        import zipfile
+        from openpyxl.styles.colors import Color
+
+        proj = EXAMS[0]["projects"][0]
+        # 1) Standard Dark Blue RGB (002060) passes
+        wf_dark = Path(self._tmp.name) / "p1_darkblue.xlsx"
+        shutil.copy2(self.tpl_dir / proj["workbook"], wf_dark)
+        wb = openpyxl.load_workbook(wf_dark)
+        wb["Summary"].sheet_properties.tabColor = "002060"
+        wb._sheets.insert(0, wb._sheets.pop(wb._sheets.index(wb["Summary"])))
+        wb.save(wf_dark)
+        wb.close()
+        self.assertTrue(grade_single_task(proj, 1, wf_dark)["passed"])
+
+        # 2) Red RGB (FF0000) fails
+        wf_red = Path(self._tmp.name) / "p1_red.xlsx"
+        shutil.copy2(self.tpl_dir / proj["workbook"], wf_red)
+        wb = openpyxl.load_workbook(wf_red)
+        wb["Summary"].sheet_properties.tabColor = "FF0000"
+        wb._sheets.insert(0, wb._sheets.pop(wb._sheets.index(wb["Summary"])))
+        wb.save(wf_red)
+        wb.close()
+        self.assertFalse(grade_single_task(proj, 1, wf_red)["passed"])
+
+        # 3) Excel 365 Aptos theme index 7 (#0F9ED5) resolved via theme1.xml passes
+        wf_aptos = Path(self._tmp.name) / "p1_aptos_theme.xlsx"
+        shutil.copy2(self.tpl_dir / proj["workbook"], wf_aptos)
+        wb = openpyxl.load_workbook(wf_aptos)
+        wb["Summary"].sheet_properties.tabColor = Color(theme=7)
+        wb._sheets.insert(0, wb._sheets.pop(wb._sheets.index(wb["Summary"])))
+        wb.save(wf_aptos)
+        wb.close()
+        with zipfile.ZipFile(wf_aptos, "r") as zin:
+            items = {n: zin.read(n) for n in zin.namelist()}
+        items["xl/theme/theme1.xml"] = (
+            b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            b'<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office Theme">'
+            b'<a:themeElements><a:clrScheme name="Office">'
+            b'<a:dk1><a:srgbClr val="000000"/></a:dk1>'
+            b'<a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>'
+            b'<a:dk2><a:srgbClr val="0E2841"/></a:dk2>'
+            b'<a:lt2><a:srgbClr val="E8E8E8"/></a:lt2>'
+            b'<a:accent1><a:srgbClr val="156082"/></a:accent1>'
+            b'<a:accent2><a:srgbClr val="E97132"/></a:accent2>'
+            b'<a:accent3><a:srgbClr val="196B24"/></a:accent3>'
+            b'<a:accent4><a:srgbClr val="0F9ED5"/></a:accent4>'
+            b'<a:accent5><a:srgbClr val="A02B93"/></a:accent5>'
+            b'<a:accent6><a:srgbClr val="4EA72E"/></a:accent6>'
+            b'<a:hlink><a:srgbClr val="467886"/></a:hlink>'
+            b'<a:folHlink><a:srgbClr val="96607D"/></a:folHlink>'
+            b'</a:clrScheme></a:themeElements></a:theme>'
+        )
+        with zipfile.ZipFile(wf_aptos, "w") as zout:
+            for k, v in items.items():
+                zout.writestr(k, v)
+        self.assertTrue(grade_single_task(proj, 1, wf_aptos)["passed"])
+
+    def test_x14_conditional_formatting_and_partial_clear_rejection(self) -> None:
+        import zipfile
+        from openpyxl.formatting.rule import CellIsRule
+        from openpyxl.styles import PatternFill
+
+        # 1) x14:conditionalFormatting DataBar with split sqref E3:E6 E7:E12 passes
+        proj_e2p3 = EXAMS[1]["projects"][2]
+        wf_cf = Path(self._tmp.name) / "e2p3_x14_databar.xlsx"
+        shutil.copy2(self.tpl_dir / proj_e2p3["workbook"], wf_cf)
+        x14_block = (
+            '<extLst xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"'
+            ' xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main">'
+            '<ext uri="{78C0D931-6438-402c-BBB9-F0230156D876}">'
+            '<x14:conditionalFormattings>'
+            '<x14:conditionalFormatting>'
+            '<x14:cfRule type="dataBar" id="{11111111-1111-1111-1111-111111111111}">'
+            '<x14:dataBar minLength="0" maxLength="100" gradient="1"/>'
+            '</x14:cfRule>'
+            '<xm:sqref>E3:E6 E7:E12</xm:sqref>'
+            '</x14:conditionalFormatting>'
+            '</x14:conditionalFormattings>'
+            '</ext></extLst>'
+        )
+        with zipfile.ZipFile(wf_cf, "r") as zin:
+            items = {n: zin.read(n) for n in zin.namelist()}
+        items["xl/worksheets/sheet1.xml"] = items["xl/worksheets/sheet1.xml"].replace(
+            b"</worksheet>",
+            x14_block.encode("utf-8") + b"</worksheet>",
+        )
+        with zipfile.ZipFile(wf_cf, "w") as zout:
+            for k, v in items.items():
+                zout.writestr(k, v)
+        self.assertTrue(grade_single_task(proj_e2p3, 1, wf_cf)["passed"])
+
+        # 2) Partial clearing (leaving C6:C13) must FAIL no_conditional_formatting on C2:C13
+        proj_e1p7 = EXAMS[0]["projects"][6]
+        wf_part = Path(self._tmp.name) / "e1p7_partial_cf.xlsx"
+        shutil.copy2(self.tpl_dir / proj_e1p7["workbook"], wf_part)
+        wb = openpyxl.load_workbook(wf_part)
+        wb["Monthly"].conditional_formatting._cf_rules.clear()
+        wb["Monthly"].conditional_formatting.add(
+            "C6:C13",
+            CellIsRule(operator="lessThan", formula=["0"], fill=PatternFill("solid", fgColor="FFC7CE")),
+        )
+        wb.save(wf_part)
+        wb.close()
+        self.assertFalse(grade_single_task(proj_e1p7, 3, wf_part)["passed"])
+
+    def test_filter_active_exclusive_match_and_rejects_multi_select(self) -> None:
+        import zipfile
+
+        proj = EXAMS[1]["projects"][1]  # e2_p2: GuestBookings filtered to Suite only
+        wf_multi = Path(self._tmp.name) / "e2p2_multi_filter.xlsx"
+        shutil.copy2(self.tpl_dir / proj["workbook"], wf_multi)
+        wb = openpyxl.load_workbook(wf_multi)
+        from openpyxl.worksheet.table import Table
+        wb["Bookings"].add_table(Table(displayName="GuestBookings", ref="A1:G16"))
+        wb.save(wf_multi)
+        wb.close()
+
+        with zipfile.ZipFile(wf_multi, "r") as zin:
+            items = {n: zin.read(n) for n in zin.namelist()}
+
+        # Multi-select (Suite + Deluxe) must FAIL
+        multi_af = (
+            b'<autoFilter ref="A1:G16">'
+            b'<filterColumn colId="2"><filters>'
+            b'<filter val="Suite"/><filter val="Deluxe"/>'
+            b'</filters></filterColumn></autoFilter>'
+        )
+        tbl_xml = items["xl/tables/table1.xml"]
+        if b"<autoFilter" in tbl_xml:
+            import re as _re
+            tbl_xml = _re.sub(rb"<autoFilter[^>]*/>", multi_af, tbl_xml)
+        else:
+            tbl_xml = tbl_xml.replace(b"</table>", multi_af + b"</table>")
+        items["xl/tables/table1.xml"] = tbl_xml
+        with zipfile.ZipFile(wf_multi, "w") as zout:
+            for k, v in items.items():
+                zout.writestr(k, v)
+        self.assertFalse(grade_single_task(proj, 1, wf_multi)["passed"])
+
+        # Exclusive Suite must PASS
+        wf_one = Path(self._tmp.name) / "e2p2_one_filter.xlsx"
+        items["xl/tables/table1.xml"] = items["xl/tables/table1.xml"].replace(
+            b'<filter val="Suite"/><filter val="Deluxe"/>',
+            b'<filter val="Suite"/>',
+        )
+        with zipfile.ZipFile(wf_one, "w") as zout:
+            for k, v in items.items():
+                zout.writestr(k, v)
+        self.assertTrue(grade_single_task(proj, 1, wf_one)["passed"])
 
 
 if __name__ == "__main__":

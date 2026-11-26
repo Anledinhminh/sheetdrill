@@ -815,6 +815,14 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
         Flag
       </button>
+      <button id="btn-check-task" class="btn btn-brand btn-sm" onclick="checkCurrentTask()" title="Save Excel & check this task only (Ctrl+Shift+C)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Check Task
+      </button>
+      <button id="btn-focus-sheet" class="btn btn-ghost btn-sm" onclick="focusCurrentTaskSheet()" title="Jump Excel to this task's worksheet & cell (Ctrl+Shift+F)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+        Go to Sheet
+      </button>
       <button id="btn-help" class="btn btn-warn btn-sm" onclick="toggleHelp()" title="Ctrl+Shift+H">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
         <span id="btn-help-lbl">Show Help</span>
@@ -896,6 +904,8 @@
       <div class="shortcut-row"><span>Next / Previous Project</span><span><span class="kbd">Alt</span> + <span class="kbd">&darr;</span> / <span class="kbd">&uarr;</span></span></div>
       <div class="shortcut-row"><span>Toggle Mark Completed</span><span><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></span></div>
       <div class="shortcut-row"><span>Toggle Step-by-Step Help (Training)</span><span><span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">H</span></span></div>
+      <div class="shortcut-row"><span>Check Active Task (Training)</span><span><span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">C</span></span></div>
+      <div class="shortcut-row"><span>Focus Task Sheet in Excel (Training)</span><span><span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">F</span></span></div>
       <div class="shortcut-row"><span>Grade Active Project (Training)</span><span><span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">G</span></span></div>
     </div>
   </div>
@@ -941,6 +951,7 @@ let state = {
   lastReport: null,
   lastHtmlPath: null,
   reportFilter: 'all',
+  gradingBusy: false,
 };
 
 // Theme persistence
@@ -1192,6 +1203,8 @@ async function startExam(examId) {
   document.getElementById('btn-pause').classList.toggle('hidden', mode !== 'training');
   document.getElementById('btn-grade').classList.toggle('hidden', mode !== 'training');
   document.getElementById('btn-help').classList.toggle('hidden', mode !== 'training');
+  document.getElementById('btn-check-task').classList.toggle('hidden', mode !== 'training');
+  document.getElementById('btn-focus-sheet').classList.toggle('hidden', mode !== 'training');
   document.getElementById('btn-size').textContent = 'Compact';
   document.getElementById('btn-pin').textContent = 'Pin: Off';
   document.getElementById('btn-pin').classList.remove('active');
@@ -1280,6 +1293,9 @@ function renderExam() {
   const curKey = `${state.pIdx}:${state.tIdx}`;
   document.getElementById('btn-complete').className = 'btn btn-ghost btn-sm' + (state.tIdx >= 0 && state.completed[curKey] ? ' active-green' : '');
   document.getElementById('btn-review').className = 'btn btn-ghost btn-sm' + (state.tIdx >= 0 && state.review[curKey] ? ' active-amber' : '');
+  const onTaskInTraining = state.mode === 'training' && state.tIdx >= 0;
+  document.getElementById('btn-check-task').classList.toggle('hidden', !onTaskInTraining);
+  document.getElementById('btn-focus-sheet').classList.toggle('hidden', !onTaskInTraining);
 
   const helpPanel = document.getElementById('help-panel');
   if (state.mode === 'training' && state.helpOpen && state.tIdx >= 0) {
@@ -1363,17 +1379,67 @@ async function togglePin() {
   await snapBoth();
 }
 
+async function checkCurrentTask() {
+  if (state.mode !== 'training' || state.tIdx < 0 || state.gradingBusy) return;
+  state.gradingBusy = true;
+  showToast(`Saving Excel & checking Task ${state.tIdx + 1}...`, '');
+  try {
+    const resp = await apiPost('/api/grade_task', {
+      exam_id: state.exam.id,
+      project_idx: state.pIdx,
+      task_idx: state.tIdx,
+    });
+    if (!resp.ok) { showToast(resp.error || 'Task check failed', 'err'); return; }
+    const proj = currentProject();
+    if (!state.grades[state.pIdx] || !Array.isArray(state.grades[state.pIdx].tasks)) {
+      state.grades[state.pIdx] = {
+        project_id: proj.id,
+        title: proj.title,
+        tasks: new Array(proj.tasks.length).fill(null),
+      };
+    }
+    state.grades[state.pIdx].tasks[state.tIdx] = resp.result;
+    renderExam();
+    showToast(
+      `Task ${state.tIdx + 1}: ${resp.result.passed ? 'PASSED' : 'NOT PASSED'}`,
+      resp.result.passed ? 'ok' : 'err'
+    );
+  } finally {
+    state.gradingBusy = false;
+  }
+}
+
+async function focusCurrentTaskSheet() {
+  if (state.mode !== 'training' || state.tIdx < 0) return;
+  const resp = await apiPost('/api/focus_task', {
+    exam_id: state.exam.id,
+    project_idx: state.pIdx,
+    task_idx: state.tIdx,
+  });
+  if (!resp.ok) { showToast(resp.error || 'Could not focus worksheet', 'err'); return; }
+  if (resp.focused) {
+    showToast(`Focused ${resp.sheet}${resp.cell ? '!' + resp.cell : ''} in Excel`, 'ok');
+  } else {
+    showToast('Target sheet cannot be focused automatically (hidden or chart sheet).', '');
+  }
+}
+
 async function gradeCurrentProject() {
-  if (state.mode !== 'training') return;
+  if (state.mode !== 'training' || state.gradingBusy) return;
+  state.gradingBusy = true;
   showToast('Saving Excel & grading project...', '');
-  const resp = await apiPost('/api/grade_project', { exam_id: state.exam.id, project_idx: state.pIdx });
-  if (!resp.ok) { showToast(resp.error || 'Grading failed', 'err'); return; }
-  state.grades[state.pIdx] = resp.result;
-  if (state.tIdx < 0) state.tIdx = 0;
-  renderExam();
-  const passed = resp.result.tasks.filter(t => t.passed).length;
-  const total = resp.result.tasks.length;
-  showToast(`Project Graded: ${passed}/${total} Tasks Passed`, passed === total ? 'ok' : 'err');
+  try {
+    const resp = await apiPost('/api/grade_project', { exam_id: state.exam.id, project_idx: state.pIdx });
+    if (!resp.ok) { showToast(resp.error || 'Grading failed', 'err'); return; }
+    state.grades[state.pIdx] = resp.result;
+    if (state.tIdx < 0) state.tIdx = 0;
+    renderExam();
+    const passed = resp.result.tasks.filter(t => t.passed).length;
+    const total = resp.result.tasks.length;
+    showToast(`Project Graded: ${passed}/${total} Tasks Passed`, passed === total ? 'ok' : 'err');
+  } finally {
+    state.gradingBusy = false;
+  }
 }
 
 async function restartProject() {
@@ -1451,11 +1517,15 @@ function updateTimerUI() {
 function openSummaryModal() {
   const body = document.getElementById('summary-body');
   body.innerHTML = state.exam.projects.map((p, pi) => {
+    const pGrade = state.grades[pi];
     const pills = p.tasks.map((_, ti) => {
       const k = `${pi}:${ti}`;
       let cls = '';
       let icon = '';
-      if (state.completed[k]) { cls = 'done'; icon = ICON_CHECK; }
+      if (pGrade && pGrade.tasks && pGrade.tasks[ti]) {
+        cls = pGrade.tasks[ti].passed ? 'done' : 'failed';
+        icon = pGrade.tasks[ti].passed ? ICON_CHECK : ICON_CROSS;
+      } else if (state.completed[k]) { cls = 'done'; icon = ICON_CHECK; }
       else if (state.review[k]) { cls = 'review'; icon = ICON_FLAG; }
       return `<button class="t-pill ${cls}" onclick="jumpTo(${pi},${ti})">${icon}<span>T${ti + 1}</span></button>`;
     }).join(' ');
@@ -1592,6 +1662,8 @@ document.addEventListener('keydown', e => {
   else if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); prevProject(); }
   else if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); toggleCompleted(); }
   else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); toggleHelp(); }
+  else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'c') { e.preventDefault(); checkCurrentTask(); }
+  else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); focusCurrentTaskSheet(); }
   else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'g') { e.preventDefault(); gradeCurrentProject(); }
 });
 

@@ -35,7 +35,13 @@ from sheetdrill.excel_controller import (
     set_window_icon,
 )
 from sheetdrill.generator import generate_all
-from sheetdrill.grader import compute_exam_summary, export_html_report, grade_project, save_history
+from sheetdrill.grader import (
+    compute_exam_summary,
+    export_html_report,
+    grade_project,
+    grade_single_task,
+    save_history,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +83,34 @@ def _open_path_in_os(path: Path) -> None:
         os.startfile(str(path))  # type: ignore[attr-defined]
     else:
         webbrowser.open(path.as_uri())
+
+
+def _infer_task_focus(task: dict) -> tuple[Optional[str], Optional[str]]:
+    """Infer the primary visible worksheet and starting cell for a task."""
+    for check in task.get("checks", []):
+        ctype = check.get("type", "")
+        if ctype == "chartsheet_exists":
+            continue
+        if ctype == "sheet_state" and check.get("state") == "visible":
+            continue
+        sheet_name = check.get("sheet")
+        if not sheet_name:
+            continue
+        cell_ref: Optional[str] = None
+        if check.get("cell"):
+            cell_ref = str(check["cell"])
+        elif check.get("cells"):
+            cell_ref = str(check["cells"][0])
+        elif check.get("total_cell"):
+            cell_ref = str(check["total_cell"])
+        elif check.get("range"):
+            cell_ref = str(check["range"]).split(":")[0]
+        elif check.get("location"):
+            cell_ref = str(check["location"]).split(":")[0]
+        elif check.get("merge_range"):
+            cell_ref = str(check["merge_range"]).split(":")[0]
+        return str(sheet_name), cell_ref
+    return None, None
 
 
 class TrainerBackend:
@@ -258,6 +292,38 @@ class TrainerBackend:
                     except Exception:
                         pass
 
+    def grade_single_task(self, exam_id: str, proj_idx: int, task_idx: int) -> dict:
+        with self.lock:
+            exam = self._exam_by_id(exam_id)
+            proj = exam["projects"][proj_idx]
+            if task_idx < 0 or task_idx >= len(proj["tasks"]):
+                raise IndexError(f"Task index out of range: {task_idx}")
+            wb_path = self._proj_path(exam_id, proj["workbook"])
+            tmp = None
+            try:
+                tmp = self.excel.snapshot_for_grading(wb_path)
+                res = grade_single_task(proj, task_idx, tmp)
+                return {"ok": True, "task_idx": task_idx, "result": res}
+            finally:
+                if tmp and tmp.exists():
+                    try:
+                        tmp.unlink()
+                    except Exception:
+                        pass
+
+    def focus_task(self, exam_id: str, proj_idx: int, task_idx: int) -> dict:
+        with self.lock:
+            exam = self._exam_by_id(exam_id)
+            proj = exam["projects"][proj_idx]
+            if task_idx < 0 or task_idx >= len(proj["tasks"]):
+                raise IndexError(f"Task index out of range: {task_idx}")
+            sheet_name, cell_ref = _infer_task_focus(proj["tasks"][task_idx])
+            if not sheet_name:
+                return {"ok": True, "focused": False, "sheet": None, "cell": None}
+            wb_path = self._proj_path(exam_id, proj["workbook"])
+            focused = self.excel.focus_sheet(wb_path, sheet_name, cell_ref)
+            return {"ok": True, "focused": focused, "sheet": sheet_name, "cell": cell_ref}
+
     def finish_exam(self, exam_id: str, mode: str, elapsed_sec: int) -> dict:
         with self.lock:
             exam = self._exam_by_id(exam_id)
@@ -381,6 +447,22 @@ def make_handler(backend: TrainerBackend):
                     self._send_json(
                         backend.grade_single_project(body["exam_id"], int(body["project_idx"]))
                     )
+                elif self.path == "/api/grade_task":
+                    self._send_json(
+                        backend.grade_single_task(
+                            body["exam_id"],
+                            int(body["project_idx"]),
+                            int(body["task_idx"]),
+                        )
+                    )
+                elif self.path == "/api/focus_task":
+                    self._send_json(
+                        backend.focus_task(
+                            body["exam_id"],
+                            int(body["project_idx"]),
+                            int(body["task_idx"]),
+                        )
+                    )
                 elif self.path == "/api/finish_exam":
                     self._send_json(
                         backend.finish_exam(
@@ -421,7 +503,7 @@ def make_handler(backend: TrainerBackend):
                     self.send_error(HTTPStatus.NOT_FOUND)
             except PermissionError as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=403)
-            except KeyError as exc:
+            except (KeyError, IndexError, ValueError) as exc:
                 self._send_json({"ok": False, "error": str(exc)}, status=400)
             except Exception as exc:
                 logger.exception("API error on %s", self.path)
