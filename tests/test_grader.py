@@ -111,6 +111,49 @@ class TestGrader(unittest.TestCase):
         self.assertFalse(res2["tasks"][0]["passed"])
         self.assertIn("Table Design > Table Name", res2["tasks"][0]["details"][0])
 
+    def test_openxml_fit_width_default_and_array_formula_and_table_print_area(self) -> None:
+        from openpyxl.worksheet.formula import ArrayFormula
+
+        # 1) OpenXML default fitToWidth=None when fitToPage=True + fitToHeight=0 (Excel's exact output)
+        proj1 = EXAMS[0]["projects"][0]
+        wf1 = Path(self._tmp.name) / "p1_fit_default.xlsx"
+        shutil.copy2(self.tpl_dir / proj1["workbook"], wf1)
+        wb = openpyxl.load_workbook(wf1)
+        wb["Tours"].page_setup.orientation = "landscape"
+        wb["Tours"].sheet_properties.pageSetUpPr.fitToPage = True
+        wb["Tours"].page_setup.fitToWidth = None
+        wb["Tours"].page_setup.fitToHeight = 0
+        wb.save(wf1)
+        wb.close()
+        res1 = grade_project(proj1, wf1)
+        self.assertTrue(res1["tasks"][4]["passed"], res1["tasks"][4]["details"])
+
+        # 2) Dynamic array formula (openpyxl ArrayFormula) for SEQUENCE(10)
+        proj_e2p1 = EXAMS[1]["projects"][0]
+        wf2 = Path(self._tmp.name) / "e2p1_seq.xlsx"
+        shutil.copy2(self.tpl_dir / proj_e2p1["workbook"], wf2)
+        wb = openpyxl.load_workbook(wf2)
+        wb["Rates"]["A2"] = ArrayFormula("A2:A11", "=_xlfn.SEQUENCE(10)")
+        wb.save(wf2)
+        wb.close()
+        # Verify formula extraction recognizes ArrayFormula without failing 'does not contain a formula'
+        res2 = grade_project(proj_e2p1, wf2)
+        self.assertNotIn("does not contain a formula", res2["tasks"][1]["details"][0])
+
+        # 3) Print Area saved by Excel as CourseList[#All]
+        proj6 = EXAMS[0]["projects"][5]
+        wf6 = Path(self._tmp.name) / "p6_print_area_table.xlsx"
+        shutil.copy2(self.tpl_dir / proj6["workbook"], wf6)
+        wb = openpyxl.load_workbook(wf6)
+        wb["Courses"].print_title_rows = "1:1"
+        wb.defined_names.add(
+            DefinedName("_xlnm.Print_Area", attr_text="CourseList[#All]", localSheetId=0)
+        )
+        wb.save(wf6)
+        wb.close()
+        res6 = grade_project(proj6, wf6)
+        self.assertTrue(res6["tasks"][2]["passed"], res6["tasks"][2]["details"])
+
     def test_html_report_export_and_history_persistence(self) -> None:
         exam = EXAMS[2]
         proj_results = [

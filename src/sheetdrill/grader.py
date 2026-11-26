@@ -105,11 +105,65 @@ def _get_rels_for_part(zf: zipfile.ZipFile, part_path: str) -> Dict[str, str]:
     return out
 
 
+def _extract_formula_str(raw: Any) -> Optional[str]:
+    """Extract formula string from either a plain str or openpyxl ArrayFormula/DataTableFormula."""
+    if isinstance(raw, str):
+        return raw if raw.startswith("=") else None
+    text = getattr(raw, "text", None)
+    if isinstance(text, str) and text.strip():
+        return text if text.startswith("=") else f"={text}"
+    return None
+
+
+def _get_defined_name_from_xml(
+    zf: zipfile.ZipFile,
+    wb_sheetnames: List[str],
+    sheet_name: str,
+    defined_name: str,
+) -> Optional[str]:
+    """Read a sheet-scoped or workbook-scoped definedName (e.g. _xlnm.Print_Area) directly from xl/workbook.xml."""
+    wb_root = _read_xml_from_zip(zf, "xl/workbook.xml")
+    if wb_root is None:
+        return None
+    try:
+        sheet_idx = str(wb_sheetnames.index(sheet_name))
+    except ValueError:
+        sheet_idx = None
+
+    fallback = None
+    for elem in wb_root.iter():
+        if elem.tag.split("}")[-1] != "definedName":
+            continue
+        if elem.attrib.get("name", "").lower() != defined_name.lower():
+            continue
+        local_id = elem.attrib.get("localSheetId")
+        text = (elem.text or "").strip()
+        if not text:
+            continue
+        if sheet_idx is not None and local_id == sheet_idx:
+            return text
+        if local_id is None and sheet_name.lower() in text.lower():
+            fallback = text
+    return fallback
+
+
 def _extract_charts_for_sheet(zf: zipfile.ZipFile, sheet_xml_path: str) -> List[Dict[str, Any]]:
     """Inspect drawing XML + chart XML linked from a worksheet or chartsheet."""
     charts: List[Dict[str, Any]] = []
     sheet_rels = _get_rels_for_part(zf, sheet_xml_path)
     drawing_paths = [t for t in sheet_rels.values() if "/drawings/" in t or t.startswith("xl/drawings/")]
+    seen_charts: set[str] = set()
+
+    # Check if chartsheet XML itself carries a cNvPr descr/title
+    sheet_alt = ""
+    s_root = _read_xml_from_zip(zf, sheet_xml_path)
+    if s_root is not None:
+        for el in s_root.iter():
+            if el.tag.split("}")[-1] == "cNvPr":
+                cand = (el.attrib.get("descr") or el.attrib.get("title") or "").strip()
+                if cand:
+                    sheet_alt = cand
+                    break
 
     for d_path in drawing_paths:
         d_root = _read_xml_from_zip(zf, d_path)
@@ -117,16 +171,18 @@ def _extract_charts_for_sheet(zf: zipfile.ZipFile, sheet_xml_path: str) -> List[
             continue
         d_rels = _get_rels_for_part(zf, d_path)
 
-        # Find each graphicFrame / anchor containing a chart reference
         for elem in d_root.iter():
-            if not (elem.tag.endswith("}graphicFrame") or elem.tag == "graphicFrame"):
+            if elem.tag.split("}")[-1] != "graphicFrame":
                 continue
-            alt_text = ""
+            alt_text = sheet_alt
             chart_rid = None
             for sub in elem.iter():
-                if sub.tag.endswith("}cNvPr") or sub.tag == "cNvPr":
-                    alt_text = (sub.attrib.get("descr") or sub.attrib.get("title") or "").strip()
-                if sub.tag.endswith("}chart") or sub.tag == "chart":
+                stag = sub.tag.split("}")[-1]
+                if stag == "cNvPr":
+                    cand = (sub.attrib.get("descr") or sub.attrib.get("title") or "").strip()
+                    if cand:
+                        alt_text = cand
+                if stag == "chart":
                     for k, v in sub.attrib.items():
                         if k.endswith("}id") or k == "id":
                             chart_rid = v
@@ -138,9 +194,16 @@ def _extract_charts_for_sheet(zf: zipfile.ZipFile, sheet_xml_path: str) -> List[
             c_root = _read_xml_from_zip(zf, c_path)
             if c_root is None:
                 continue
+            seen_charts.add(c_path)
+            charts.append(_parse_chart_xml(c_root, alt_text))
 
-            chart_info = _parse_chart_xml(c_root, alt_text)
-            charts.append(chart_info)
+    # Fallback: direct chartsheet -> xl/charts/chart*.xml relationship
+    for target in sheet_rels.values():
+        if ("/charts/" in target or target.startswith("xl/charts/")) and target not in seen_charts:
+            c_root = _read_xml_from_zip(zf, target)
+            if c_root is not None:
+                seen_charts.add(target)
+                charts.append(_parse_chart_xml(c_root, sheet_alt))
     return charts
 
 
@@ -151,40 +214,49 @@ def _parse_chart_xml(c_root: ET.Element, alt_text: str) -> Dict[str, Any]:
     has_data_labels = False
     series_refs: List[str] = []
 
+    # Extract ONLY the top-level chart title (<c:chart>/<c:title>), never axis titles
+    for chart_el in c_root.iter():
+        if chart_el.tag.split("}")[-1] == "chart":
+            for child in chart_el:
+                if child.tag.split("}")[-1] == "title":
+                    for t in child.iter():
+                        ttag = t.tag.split("}")[-1]
+                        if ttag in ("t", "v") and t.text:
+                            title_parts.append(t.text)
+            break
+
     for elem in c_root.iter():
         tag = elem.tag.split("}")[-1]
-        if tag == "barChart":
+        if tag in ("barChart", "bar3DChart"):
             bar_dir = "col"
             for child in elem:
                 if child.tag.split("}")[-1] == "barDir":
                     bar_dir = child.attrib.get("val", "col")
             chart_type = "col" if bar_dir == "col" else "bar"
-        elif tag == "lineChart":
+        elif tag in ("lineChart", "line3DChart"):
             chart_type = "line"
         elif tag in ("pieChart", "pie3DChart", "doughnutChart"):
             chart_type = "pie"
         elif tag == "scatterChart":
             chart_type = "scatter"
-        elif tag == "areaChart":
+        elif tag in ("areaChart", "area3DChart"):
             chart_type = "area"
-        elif tag == "title":
-            for t in elem.iter():
-                if t.tag.split("}")[-1] == "t" and t.text:
-                    title_parts.append(t.text)
         elif tag == "legend":
             legend_pos = "r"  # default
             for child in elem:
                 if child.tag.split("}")[-1] == "legendPos":
                     legend_pos = child.attrib.get("val", "r")
         elif tag == "dLbls":
-            # Check if any showVal/showPercent/showCatName/showSerName is 1 (and not deleted)
+            deleted = False
             show_flags = []
             for child in elem:
                 ctag = child.tag.split("}")[-1]
+                if ctag == "delete" and child.attrib.get("val", "1") == "1":
+                    deleted = True
                 if ctag in ("showVal", "showPercent", "showCatName", "showSerName"):
                     if child.attrib.get("val", "1") == "1":
                         show_flags.append(ctag)
-            if show_flags:
+            if show_flags and not deleted:
                 has_data_labels = True
         elif tag == "f" and elem.text:
             series_refs.append(elem.text)
@@ -354,10 +426,11 @@ def _check_single(
         s, coord = spec["sheet"], spec["cell"]
         if s not in wb_f.sheetnames:
             return False, f"Worksheet '{s}' not found."
-        raw = wb_f[s][coord].value
+        raw_obj = wb_f[s][coord].value
+        raw = _extract_formula_str(raw_obj)
         val = wb_v[s][coord].value
-        if not isinstance(raw, str) or not raw.startswith("="):
-            return False, f"{s}!{coord} does not contain a formula (found: {raw!r})."
+        if raw is None:
+            return False, f"{s}!{coord} does not contain a formula (found: {raw_obj!r})."
         raw_u = raw.upper()
         for req in spec.get("must_contain", []):
             if req.upper() not in raw_u:
@@ -384,10 +457,11 @@ def _check_single(
         exp_vals = spec.get("expected_values", [])
         tol = spec.get("tol", 0.05)
         for i, coord in enumerate(cells):
-            raw = wb_f[s][coord].value
+            raw_obj = wb_f[s][coord].value
+            raw = _extract_formula_str(raw_obj)
             val = wb_v[s][coord].value
-            if not isinstance(raw, str) or not raw.startswith("="):
-                return False, f"{s}!{coord} does not contain a formula (found: {raw!r})."
+            if raw is None:
+                return False, f"{s}!{coord} does not contain a formula (found: {raw_obj!r})."
             raw_u = raw.upper()
             for req in spec.get("must_contain", []):
                 if req.upper() not in raw_u:
@@ -412,10 +486,11 @@ def _check_single(
             return False, f"Worksheet '{s}' not found."
         low, high = spec["low"], spec["high"]
         for coord in spec["cells"]:
-            raw = wb_f[s][coord].value
+            raw_obj = wb_f[s][coord].value
+            raw = _extract_formula_str(raw_obj)
             val = wb_v[s][coord].value
-            if not isinstance(raw, str) or "RANDBETWEEN" not in raw.upper():
-                return False, f"{s}!{coord} does not use RANDBETWEEN (found: {raw!r})."
+            if raw is None or "RANDBETWEEN" not in raw.upper():
+                return False, f"{s}!{coord} does not use RANDBETWEEN (found: {raw_obj!r})."
             num = _to_float(val)
             if num is None or not (low <= num <= high):
                 return False, f"{s}!{coord} evaluated to {val!r}, outside [{low}, {high}]."
@@ -588,14 +663,14 @@ def _check_single(
         s = spec["sheet"]
         target_val = spec["filter_value"].lower()
         found_in_xml = False
-        # Inspect both table XMLs and sheet XML for <filter val="Suite"/>
+        # Inspect both table XMLs and sheet XML for <filter val="Suite"/> or <customFilter val="Suite"/>
         for name in zf.namelist():
             if name.startswith("xl/tables/table") or name == sheet_xml_map.get(s):
                 root = _read_xml_from_zip(zf, name)
                 if root is None:
                     continue
                 for elem in root.iter():
-                    if elem.tag.split("}")[-1] == "filter":
+                    if elem.tag.split("}")[-1] in ("filter", "customFilter"):
                         if elem.attrib.get("val", "").lower() == target_val:
                             found_in_xml = True
                             break
@@ -618,24 +693,41 @@ def _check_single(
             if not ws.sheet_properties.pageSetUpPr.fitToPage:
                 return False, f"'Fit to page' scaling is not enabled on '{s}'."
         if "fit_width" in spec:
-            fw = ws.page_setup.fitToWidth
+            # OpenXML ECMA-376 default for fitToWidth is 1 when omitted by Excel
+            fw = 1 if ws.page_setup.fitToWidth is None else int(ws.page_setup.fitToWidth)
             if fw != spec["fit_width"]:
                 return False, f"Fit Width on '{s}' is {fw}, expected {spec['fit_width']}."
         if "fit_height" in spec:
-            fh = ws.page_setup.fitToHeight
-            # Excel sets 0 for Automatic
-            if (fh or 0) != spec["fit_height"]:
-                return False, f"Fit Height on '{s}' is {fh}, expected {spec['fit_height']} (Automatic)."
+            # OpenXML ECMA-376 default for fitToHeight is 1 when omitted (0 means Automatic)
+            fh = 1 if ws.page_setup.fitToHeight is None else int(ws.page_setup.fitToHeight)
+            if fh != spec["fit_height"]:
+                return False, f"Fit Height on '{s}' is {fh}, expected {spec['fit_height']} (0 = Automatic)."
         if "print_area" in spec:
-            pa = _norm_ref(str(ws.print_area or ""))
             exp_pa = _norm_ref(spec["print_area"])
-            if exp_pa not in pa:
-                return False, f"Print Area on '{s}' is '{ws.print_area}', expected '{spec['print_area']}'."
+            pa = _norm_ref(str(ws.print_area or ""))
+            pa_matched = exp_pa in pa
+            if not pa_matched:
+                # Excel stores Print Area on a Table as 'TableName[#All]', which openpyxl drops.
+                raw_pa = _get_defined_name_from_xml(zf, wb_f.sheetnames, s, "_xlnm.Print_Area")
+                if raw_pa:
+                    norm_raw = _norm_ref(raw_pa)
+                    if exp_pa in norm_raw:
+                        pa_matched = True
+                    else:
+                        # Resolve structured table reference like CourseList[#All]
+                        tbl_name = raw_pa.split("[")[0].strip().strip("'")
+                        tbl_obj = _find_table(ws, tbl_name)
+                        if tbl_obj is not None and _norm_ref(tbl_obj.ref) == exp_pa:
+                            pa_matched = True
+            if not pa_matched:
+                return False, f"Print Area on '{s}' is '{ws.print_area or ''}', expected '{spec['print_area']}'."
         if "print_title_rows" in spec:
             ptr = _norm_ref(str(ws.print_title_rows or ""))
             exp_ptr = _norm_ref(spec["print_title_rows"])
             if exp_ptr not in ptr:
-                return False, f"Print Title Rows on '{s}' is '{ws.print_title_rows}', expected '${spec['print_title_rows']}'."
+                raw_pt = _get_defined_name_from_xml(zf, wb_f.sheetnames, s, "_xlnm.Print_Titles") or ""
+                if exp_ptr not in _norm_ref(raw_pt):
+                    return False, f"Print Title Rows on '{s}' is '{ws.print_title_rows}', expected '${spec['print_title_rows']}'."
         if spec.get("print_gridlines"):
             if not ws.print_options.gridLines:
                 return False, f"Print Gridlines is not checked on '{s}'."
@@ -676,8 +768,17 @@ def _check_single(
         return False, f"Workbook property '{prop}' is '{actual}', expected '{exp}'."
 
     if ctype == "properties_cleared":
+        wb_xml = _read_xml_from_zip(zf, "xl/workbook.xml")
+        remove_pi = False
+        if wb_xml is not None:
+            for el in wb_xml.iter():
+                if el.tag.split("}")[-1] == "workbookPr" and el.attrib.get("removePersonalInformation") == "1":
+                    remove_pi = True
+                    break
         leftover = []
         for prop in spec["props"]:
+            if prop == "creator" and remove_pi:
+                continue
             val = _norm_str(getattr(wb_f.properties, prop, ""))
             if val:
                 leftover.append(f"{prop}='{val}'")

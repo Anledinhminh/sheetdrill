@@ -5,6 +5,15 @@ All notable changes to **SheetDrill** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-11-26
+
+### Fixed
+- **OpenXML `fitToWidth` / `fitToHeight` default handling:** Correctly treat omitted `fitToWidth` / `fitToHeight` attributes as `1` per ECMA-376 when Microsoft Excel saves *Fit All Columns on One Page* (`fitToPage="1"`, `fitToHeight="0"`).
+- **Table-scoped Print Area (`_xlnm.Print_Area`):** Resolve structured table references (such as `CourseList[#All]`) directly from `xl/workbook.xml` when Excel saves a Print Area matching a Table's range.
+- **Excel 365 Dynamic Array Formulas (`ArrayFormula`):** Support `openpyxl`'s `ArrayFormula` objects so dynamic 365 formulas (`SEQUENCE`, `UNIQUE`, etc.) grade accurately after Excel saves them.
+- **Chart Title & Chart Sheet parsing:** Extract only the top-level `<c:chart>/<c:title>` (preventing Axis Titles from polluting the chart title), support 3-D chart tags, and handle direct Chart Sheet XML relationships + Alt Text.
+- **AutoFilter & Document Inspector compatibility:** Accept `<customFilter>` alongside `<filter>` and honor `removePersonalInformation="1"` when checking cleared workbook metadata.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added
