@@ -73,7 +73,8 @@ class TestGrader(unittest.TestCase):
 
     def test_positive_grading_properties_comments_freeze_and_clear_formats(self) -> None:
         # Skill Review Project 3: T3 (Status/Category), T4 (delete comments + unhide), T5 (Freeze C3)
-        proj = EXAMS[2]["projects"][2]
+        sr_exam = next(e for e in EXAMS if e["id"] == "skill_review_traps")
+        proj = sr_exam["projects"][2]
         work_file = Path(self._tmp.name) / "sr3_solved.xlsx"
         shutil.copy2(self.tpl_dir / proj["workbook"], work_file)
 
@@ -161,7 +162,7 @@ class TestGrader(unittest.TestCase):
         self.assertTrue(res6["tasks"][2]["passed"], res6["tasks"][2]["details"])
 
     def test_html_report_export_and_history_persistence(self) -> None:
-        exam = EXAMS[2]
+        exam = next(e for e in EXAMS if e["id"] == "skill_review_traps")
         proj_results = [
             grade_project(p, self.tpl_dir / p["workbook"]) for p in exam["projects"]
         ]
@@ -388,6 +389,53 @@ class TestGrader(unittest.TestCase):
             for k, v in items.items():
                 zout.writestr(k, v)
         self.assertTrue(grade_single_task(proj, 1, wf_one)["passed"])
+
+    def test_exam3_new_check_types_and_domain_history(self) -> None:
+        from openpyxl.styles import Alignment, Font, PatternFill
+
+        exam3 = next(e for e in EXAMS if e["id"] == "practice_exam_3")
+        # 1) P1: no_hyperlink, col_width, header_check, sheet_view(show_formulas)
+        p1 = exam3["projects"][0]
+        wf1 = Path(self._tmp.name) / "e3_p1_solved.xlsx"
+        shutil.copy2(self.tpl_dir / p1["workbook"], wf1)
+        wb = openpyxl.load_workbook(wf1)
+        wb["Contacts"]["B3"].hyperlink = None
+        wb["Staff"].column_dimensions["D"].width = 24.0
+        wb["Staff"].oddHeader.left.text = "&F"
+        wb["Staff"].oddHeader.right.text = "&D"
+        wb["Staff"].views.sheetView[0].showFormulas = True
+        wb.save(wf1)
+        wb.close()
+        res1 = grade_project(p1, wf1)
+        self.assertEqual([t["task_id"] for t in res1["tasks"] if t["passed"]], ["T2", "T3", "T4", "T5"])
+
+        # 2) P4: unmerged_and_indent, accounting_2, date_short, Landscape grouping
+        p4 = exam3["projects"][3]
+        wf4 = Path(self._tmp.name) / "e3_p4_solved.xlsx"
+        shutil.copy2(self.tpl_dir / p4["workbook"], wf4)
+        wb = openpyxl.load_workbook(wf4)
+        wb["Q1_Budget"].unmerge_cells("A1:E1")
+        for r in range(3, 9):
+            wb["Q1_Budget"][f"A{r}"].alignment = Alignment(indent=2)
+            wb["Q1_Budget"][f"C{r}"].number_format = '_($* #,##0.00_);_($* (#,##0.00);_($* "-"??_);_(@_)'
+            wb["Q1_Budget"][f"B{r}"].number_format = "m/d/yyyy"
+        wb["Q2_Draft"].page_setup.orientation = "landscape"
+        wb["Q3_Draft"].page_setup.orientation = "landscape"
+        wb.save(wf4)
+        wb.close()
+        res4 = grade_project(p4, wf4)
+        self.assertEqual([t["task_id"] for t in res4["tasks"] if t["passed"]], ["T1", "T2", "T3", "T5"])
+
+        # 3) P3 T5: cell_format_match
+        p3 = exam3["projects"][2]
+        wf3 = Path(self._tmp.name) / "e3_p3_fmt.xlsx"
+        shutil.copy2(self.tpl_dir / p3["workbook"], wf3)
+        wb = openpyxl.load_workbook(wf3)
+        wb["Summary"]["D1"].font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+        wb["Summary"]["D1"].fill = PatternFill("solid", fgColor="1F4E78")
+        wb.save(wf3)
+        wb.close()
+        self.assertTrue(grade_single_task(p3, 4, wf3)["passed"])
 
 
 if __name__ == "__main__":

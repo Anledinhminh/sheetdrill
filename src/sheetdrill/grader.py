@@ -268,7 +268,13 @@ def _extract_charts_for_sheet(zf: zipfile.ZipFile, sheet_xml_path: str) -> List[
             if c_root is None:
                 continue
             seen_charts.add(c_path)
-            charts.append(_parse_chart_xml(c_root, alt_text))
+            extra_styles: List[int] = []
+            for st_target in _get_rels_for_part(zf, c_path).values():
+                if "style" in Path(st_target).name.lower():
+                    st_root = _read_xml_from_zip(zf, st_target)
+                    if st_root is not None and st_root.attrib.get("id", "").isdigit():
+                        extra_styles.append(int(st_root.attrib["id"]))
+            charts.append(_parse_chart_xml(c_root, alt_text, extra_styles))
 
     # Fallback: direct chartsheet -> xl/charts/chart*.xml relationship
     for target in sheet_rels.values():
@@ -276,44 +282,106 @@ def _extract_charts_for_sheet(zf: zipfile.ZipFile, sheet_xml_path: str) -> List[
             c_root = _read_xml_from_zip(zf, target)
             if c_root is not None:
                 seen_charts.add(target)
-                charts.append(_parse_chart_xml(c_root, sheet_alt))
+                extra_styles = []
+                for st_target in _get_rels_for_part(zf, target).values():
+                    if "style" in Path(st_target).name.lower():
+                        st_root = _read_xml_from_zip(zf, st_target)
+                        if st_root is not None and st_root.attrib.get("id", "").isdigit():
+                            extra_styles.append(int(st_root.attrib["id"]))
+                charts.append(_parse_chart_xml(c_root, sheet_alt, extra_styles))
     return charts
 
 
-def _parse_chart_xml(c_root: ET.Element, alt_text: str) -> Dict[str, Any]:
+def _parse_chart_xml(
+    c_root: ET.Element,
+    alt_text: str,
+    extra_styles: Optional[List[int]] = None,
+) -> Dict[str, Any]:
     chart_type = "unknown"
     title_parts: List[str] = []
+    axis_titles: List[str] = []
     legend_pos: Optional[str] = None
     has_data_labels = False
+    show_percent = False
+    grouping: Optional[str] = None
+    is_3d = False
+    series_count = 0
     series_refs: List[str] = []
+    cat_refs: List[str] = []
+    val_refs: List[str] = []
+    chart_styles: List[int] = list(extra_styles or [])
+
+    def _collect_title_text(title_el: ET.Element) -> str:
+        parts: List[str] = []
+        for t in title_el.iter():
+            ttag = t.tag.split("}")[-1]
+            if ttag in ("t", "v") and t.text:
+                parts.append(t.text)
+        return "".join(parts).strip()
 
     # Extract ONLY the top-level chart title (<c:chart>/<c:title>), never axis titles
     for chart_el in c_root.iter():
         if chart_el.tag.split("}")[-1] == "chart":
             for child in chart_el:
                 if child.tag.split("}")[-1] == "title":
-                    for t in child.iter():
-                        ttag = t.tag.split("}")[-1]
-                        if ttag in ("t", "v") and t.text:
-                            title_parts.append(t.text)
+                    txt = _collect_title_text(child)
+                    if txt:
+                        title_parts.append(txt)
             break
 
     for elem in c_root.iter():
         tag = elem.tag.split("}")[-1]
-        if tag in ("barChart", "bar3DChart"):
+        if tag == "style" and elem.attrib.get("val", "").isdigit():
+            chart_styles.append(int(elem.attrib["val"]))
+        elif tag in ("barChart", "bar3DChart"):
+            if tag == "bar3DChart":
+                is_3d = True
             bar_dir = "col"
             for child in elem:
-                if child.tag.split("}")[-1] == "barDir":
+                ctag = child.tag.split("}")[-1]
+                if ctag == "barDir":
                     bar_dir = child.attrib.get("val", "col")
+                elif ctag == "grouping":
+                    grouping = child.attrib.get("val")
             chart_type = "col" if bar_dir == "col" else "bar"
         elif tag in ("lineChart", "line3DChart"):
+            if tag == "line3DChart":
+                is_3d = True
             chart_type = "line"
+            for child in elem:
+                if child.tag.split("}")[-1] == "grouping":
+                    grouping = child.attrib.get("val")
         elif tag in ("pieChart", "pie3DChart", "doughnutChart"):
+            if tag == "pie3DChart":
+                is_3d = True
             chart_type = "pie"
         elif tag == "scatterChart":
             chart_type = "scatter"
         elif tag in ("areaChart", "area3DChart"):
+            if tag == "area3DChart":
+                is_3d = True
             chart_type = "area"
+            for child in elem:
+                if child.tag.split("}")[-1] == "grouping":
+                    grouping = child.attrib.get("val")
+        elif tag in ("catAx", "valAx", "dateAx", "serAx"):
+            for child in elem:
+                if child.tag.split("}")[-1] == "title":
+                    atxt = _collect_title_text(child)
+                    if atxt:
+                        axis_titles.append(atxt)
+        elif tag == "ser":
+            series_count += 1
+            for child in elem:
+                ctag = child.tag.split("}")[-1]
+                if ctag == "cat":
+                    for sub in child.iter():
+                        if sub.tag.split("}")[-1] == "f" and sub.text:
+                            cat_refs.append(sub.text)
+                elif ctag == "val":
+                    for sub in child.iter():
+                        if sub.tag.split("}")[-1] == "f" and sub.text:
+                            val_refs.append(sub.text)
         elif tag == "legend":
             legend_pos = "r"  # default
             for child in elem:
@@ -331,16 +399,26 @@ def _parse_chart_xml(c_root: ET.Element, alt_text: str) -> Dict[str, Any]:
                         show_flags.append(ctag)
             if show_flags and not deleted:
                 has_data_labels = True
+                if "showPercent" in show_flags:
+                    show_percent = True
         elif tag == "f" and elem.text:
             series_refs.append(elem.text)
 
     return {
         "chart_type": chart_type,
-        "title": "".join(title_parts).strip(),
+        "title": " ".join(title_parts).strip(),
+        "axis_titles": axis_titles,
         "legend_pos": legend_pos,
         "data_labels": has_data_labels,
+        "show_percent": show_percent,
+        "grouping": grouping,
+        "is_3d": is_3d,
+        "series_count": series_count,
         "alt_text": alt_text,
         "series_refs": series_refs,
+        "cat_refs": cat_refs,
+        "val_refs": val_refs,
+        "chart_styles": chart_styles,
     }
 
 
@@ -355,22 +433,52 @@ def _match_chart_spec(charts: List[Dict[str, Any]], spec: dict) -> Tuple[bool, s
         if "chart_type" in spec and ch["chart_type"] != spec["chart_type"]:
             ok = False
             err.append(f"chart type is '{ch['chart_type']}', expected '{spec['chart_type']}'")
+        if "grouping" in spec and (ch["grouping"] or "").lower() != spec["grouping"].lower():
+            ok = False
+            err.append(f"chart grouping is '{ch['grouping']}', expected '{spec['grouping']}'")
+        if "is_3d" in spec and ch["is_3d"] != bool(spec["is_3d"]):
+            ok = False
+            err.append(f"chart 3-D is {ch['is_3d']}, expected {spec['is_3d']}")
         if "title" in spec:
             if _norm_str(ch["title"]).lower() != _norm_str(spec["title"]).lower():
                 ok = False
                 err.append(f"title is '{ch['title']}', expected '{spec['title']}'")
-        if spec.get("data_labels"):
-            if not ch["data_labels"]:
-                ok = False
-                err.append("Data Labels are not enabled")
-        if "legend_pos" in spec:
-            if ch["legend_pos"] != spec["legend_pos"]:
-                ok = False
-                err.append(f"legend position is '{ch['legend_pos']}', expected '{spec['legend_pos']}'")
+        if "axis_title_contains" in spec:
+            joined_axes = [_norm_str(t).lower() for t in ch["axis_titles"]]
+            for expected_ax in spec["axis_title_contains"]:
+                needle_ax = _norm_str(expected_ax).lower()
+                if not any(needle_ax in ax for ax in joined_axes):
+                    ok = False
+                    err.append(f"axis title '{expected_ax}' not found (found: {ch['axis_titles']})")
+        if spec.get("data_labels") and not ch["data_labels"]:
+            ok = False
+            err.append("Data Labels are not enabled")
+        if spec.get("show_percent") and not ch["show_percent"]:
+            ok = False
+            err.append("Percentage Data Labels are not enabled")
+        if "legend_pos" in spec and ch["legend_pos"] != spec["legend_pos"]:
+            ok = False
+            err.append(f"legend position is '{ch['legend_pos']}', expected '{spec['legend_pos']}'")
         if "alt_text" in spec:
             if _norm_str(spec["alt_text"]).lower() not in _norm_str(ch["alt_text"]).lower():
                 ok = False
                 err.append(f"Alt Text is '{ch['alt_text']}', expected '{spec['alt_text']}'")
+        if "min_series" in spec and ch["series_count"] < spec["min_series"]:
+            ok = False
+            err.append(f"chart has {ch['series_count']} series, expected at least {spec['min_series']}")
+        if "exact_series" in spec and ch["series_count"] != spec["exact_series"]:
+            ok = False
+            err.append(f"chart has {ch['series_count']} series, expected {spec['exact_series']}")
+        if "cat_ref_contains" in spec:
+            cat_needle = _norm_ref(spec["cat_ref_contains"])
+            if not any(cat_needle in _norm_ref(r) for r in ch["cat_refs"]):
+                ok = False
+                err.append(f"category axis reference does not match '{spec['cat_ref_contains']}' (found: {ch['cat_refs']})")
+        if spec.get("chart_style_changed"):
+            non_default = [st for st in ch["chart_styles"] if st not in (2, 102, 201)]
+            if not non_default:
+                ok = False
+                err.append(f"chart style is still default ({ch['chart_styles']})")
         if "series_ref_contains" in spec:
             needle = spec["series_ref_contains"].upper()
             col_m = re.fullmatch(r"\$([A-Z]+)\$", needle)
@@ -601,13 +709,23 @@ def _check_single(
         if s not in wb_f.sheetnames:
             return False, f"Worksheet '{s}' not found."
         tol = spec.get("tol", 0.05)
-        for coord, exp in zip(spec["cells"], spec["expected_values"]):
-            raw = wb_f[s][coord].value
-            if isinstance(raw, str) and raw.startswith("="):
-                return False, f"{s}!{coord} contains a formula ({raw}) instead of a pasted static value."
-            got = _to_float(raw)
-            if got is None or abs(got - float(exp)) > tol:
-                return False, f"{s}!{coord} has value {raw!r}, expected {exp}."
+        if "expected_values" in spec:
+            for coord, exp in zip(spec["cells"], spec["expected_values"]):
+                raw = wb_f[s][coord].value
+                if isinstance(raw, str) and raw.startswith("="):
+                    return False, f"{s}!{coord} contains a formula ({raw}) instead of a pasted static value."
+                got = _to_float(raw)
+                if got is None or abs(got - float(exp)) > tol:
+                    return False, f"{s}!{coord} has value {raw!r}, expected {exp}."
+        else:
+            low, high = spec["low"], spec["high"]
+            for coord in spec["cells"]:
+                raw = wb_f[s][coord].value
+                if isinstance(raw, str) and raw.startswith("="):
+                    return False, f"{s}!{coord} contains a formula ({raw}) instead of a pasted static value."
+                got = _to_float(raw)
+                if got is None or not (low <= got <= high):
+                    return False, f"{s}!{coord} has value {raw!r}, expected integer in [{low}, {high}]."
         return True, f"Static pasted values verified on '{s}'."
 
     # ------------------------------------------------------------------
@@ -642,6 +760,18 @@ def _check_single(
             start = tbl.ref.split(":")[0].upper()
             if start != spec["ref_start"].upper():
                 return False, f"Table '{name}' starts at {start}, expected {spec['ref_start']}."
+        if "min_cols" in spec:
+            min_c, _min_r, max_c, _max_r = range_boundaries(tbl.ref)
+            if (max_c - min_c + 1) < spec["min_cols"]:
+                return False, f"Table '{name}' has {max_c - min_c + 1} columns, expected at least {spec['min_cols']}."
+        if "has_column" in spec:
+            min_c, min_r, max_c, _max_r = range_boundaries(tbl.ref)
+            hdrs = [
+                _norm_str(ws.cell(row=min_r, column=c).value).lower()
+                for c in range(min_c, max_c + 1)
+            ]
+            if _norm_str(spec["has_column"]).lower() not in hdrs:
+                return False, f"Table '{name}' header row does not include column '{spec['has_column']}'."
         return True, f"Table '{name}' ({tbl.ref}) verified."
 
     if ctype == "table_style":
@@ -658,6 +788,23 @@ def _check_single(
             return False, f"Table '{name}' style is '{info.name}', expected '{spec['style_name']}'."
         if spec.get("first_column") and not info.showFirstColumn:
             return False, f"Table '{name}' does not have 'First Column' enabled."
+        if "last_column" in spec and bool(info.showLastColumn) != bool(spec["last_column"]):
+            return False, f"Table '{name}' 'Last Column' option is {bool(info.showLastColumn)}, expected {spec['last_column']}."
+        if "banded_rows" in spec and bool(info.showRowStripes) != bool(spec["banded_rows"]):
+            return False, f"Table '{name}' 'Banded Rows' option is {bool(info.showRowStripes)}, expected {spec['banded_rows']}."
+        if "banded_columns" in spec and bool(info.showColumnStripes) != bool(spec["banded_columns"]):
+            return False, f"Table '{name}' 'Banded Columns' option is {bool(info.showColumnStripes)}, expected {spec['banded_columns']}."
+        if "filter_button" in spec:
+            if tbl.autoFilter is None:
+                has_filter_btn = False
+            else:
+                fcols = list(tbl.autoFilter.filterColumn or [])
+                if fcols and all(bool(getattr(fc, "hiddenButton", False)) for fc in fcols):
+                    has_filter_btn = False
+                else:
+                    has_filter_btn = True
+            if has_filter_btn != bool(spec["filter_button"]):
+                return False, f"Table '{name}' 'Filter Button' state is {has_filter_btn}, expected {spec['filter_button']}."
         return True, f"Table '{name}' style ({info.name}) verified."
 
     if ctype == "table_total_row":
@@ -674,9 +821,17 @@ def _check_single(
         raw = _extract_formula_str(ws_f[coord].value) or ""
         val = ws_v[coord].value
         code = spec.get("subtotal_code", "109")
-        fn_alt = "SUM" if code == "109" else ("AVERAGE" if code == "101" else "")
-        if f"SUBTOTAL({code}" not in raw.upper() and (not fn_alt or f"{fn_alt}(" not in raw.upper()):
-            return False, f"Total Row cell {s}!{coord} formula is '{raw}', expected SUBTOTAL({code},...) or {fn_alt}."
+        alt_map = {
+            "109": ("SUBTOTAL(109", "SUM("),
+            "101": ("SUBTOTAL(101", "AVERAGE("),
+            "103": ("SUBTOTAL(103", "SUBTOTAL(102", "COUNTA(", "COUNT("),
+            "104": ("SUBTOTAL(104", "MAX("),
+            "105": ("SUBTOTAL(105", "MIN("),
+        }
+        accepted_tokens = alt_map.get(code, (f"SUBTOTAL({code}",))
+        raw_u = raw.upper()
+        if not any(tok in raw_u for tok in accepted_tokens):
+            return False, f"Total Row cell {s}!{coord} formula is '{raw}', expected SUBTOTAL({code},...)."
         if "expected_value" in spec:
             got = _to_float(val)
             if got is None or abs(got - float(spec["expected_value"])) > spec.get("tol", 1.0):
@@ -771,9 +926,17 @@ def _check_single(
                         break
                 elif tag == "customFilter":
                     op = elem.attrib.get("operator", "equal").lower()
-                    if op in ("", "equal") and elem.attrib.get("val", "").lower() == target_val:
-                        found_in_xml = True
-                        break
+                    exp_op = spec.get("operator", "equal").lower()
+                    actual_val = elem.attrib.get("val", "").lower()
+                    if exp_op == "equal":
+                        if op in ("", "equal") and actual_val == target_val:
+                            found_in_xml = True
+                            break
+                    elif op == exp_op:
+                        na, nb = _to_float(actual_val), _to_float(target_val)
+                        if (na is not None and nb is not None and abs(na - nb) < 1e-6) or actual_val == target_val:
+                            found_in_xml = True
+                            break
             if found_in_xml:
                 break
         if found_in_xml:
@@ -850,6 +1013,58 @@ def _check_single(
         if "right_contains" in spec and spec["right_contains"].upper() not in right:
             return False, f"Right footer on '{s}' is '{right}', expected '{spec['right_contains']}'."
         return True, f"Custom footer verified on '{s}'."
+
+    if ctype == "header_check":
+        s = spec["sheet"]
+        if s not in wb_f.sheetnames:
+            return False, f"Worksheet '{s}' not found."
+        ws = wb_f[s]
+        left = (ws.oddHeader.left.text or "").upper()
+        center = (ws.oddHeader.center.text or "").upper()
+        right = (ws.oddHeader.right.text or "").upper()
+        if "left_contains" in spec and spec["left_contains"].upper() not in left:
+            return False, f"Left header on '{s}' is '{left}', expected '{spec['left_contains']}'."
+        if "center_contains" in spec and spec["center_contains"].upper() not in center:
+            return False, f"Center header on '{s}' is '{center}', expected '{spec['center_contains']}'."
+        if "right_contains" in spec and spec["right_contains"].upper() not in right:
+            return False, f"Right header on '{s}' is '{right}', expected '{spec['right_contains']}'."
+        return True, f"Custom header verified on '{s}'."
+
+    if ctype == "sheet_view":
+        s = spec["sheet"]
+        if s not in wb_f.sheetnames:
+            return False, f"Worksheet '{s}' not found."
+        ws = wb_f[s]
+        sv = ws.views.sheetView[0] if ws.views and ws.views.sheetView else None
+        sx = sheet_xml_map.get(s)
+        s_root = _read_xml_from_zip(zf, sx) if sx else None
+        xml_sv = None
+        if s_root is not None:
+            for elem in s_root.iter():
+                if elem.tag.split("}")[-1] == "sheetView":
+                    xml_sv = elem
+                    break
+        if "show_formulas" in spec:
+            actual_sf = bool(sv and sv.showFormulas) or bool(xml_sv is not None and xml_sv.attrib.get("showFormulas") == "1")
+            if actual_sf != bool(spec["show_formulas"]):
+                return False, f"Show Formulas on '{s}' is {actual_sf}, expected {spec['show_formulas']}."
+        if "view" in spec:
+            actual_view = (sv.view if sv and sv.view else "") or (xml_sv.attrib.get("view", "") if xml_sv is not None else "")
+            if actual_view.lower() != spec["view"].lower():
+                return False, f"Worksheet view on '{s}' is '{actual_view or 'normal'}', expected '{spec['view']}'."
+        return True, f"Worksheet view settings verified on '{s}'."
+
+    if ctype == "col_width":
+        s = spec["sheet"]
+        if s not in wb_f.sheetnames:
+            return False, f"Worksheet '{s}' not found."
+        col = spec["col"].upper()
+        width = wb_f[s].column_dimensions[col].width
+        exp_w = float(spec["expected_width"])
+        tol = float(spec.get("tol", 1.5))
+        if width is None or abs(float(width) - exp_w) > tol:
+            return False, f"Column {col} width on '{s}' is {width}, expected {exp_w}."
+        return True, f"Column {col} width ({width}) verified on '{s}'."
 
     if ctype == "freeze_panes":
         s = spec["sheet"]
@@ -974,7 +1189,54 @@ def _check_single(
             elif kind == "percent_1":
                 if "0.0%" not in fmt:
                     return False, f"{s}!{coord} number format is '{fmt}', expected Percentage with 1 decimal (0.0%)."
+            elif kind == "accounting_2":
+                has_curr = ("$" in fmt or "₫" in fmt or "€" in fmt or "£" in fmt or "[$" in fmt)
+                has_acct = ("*" in fmt or "_(" in fmt)
+                if not has_curr or ".00" not in fmt or not has_acct:
+                    return False, f"{s}!{coord} number format is '{fmt}', expected Accounting with 2 decimals."
+            elif kind == "date_short":
+                fl = fmt.lower()
+                if not ("m" in fl and "d" in fl and "y" in fl) or "mmmm" in fl or "dddd" in fl:
+                    return False, f"{s}!{coord} number format is '{fmt}', expected Short Date format."
         return True, f"Number format ({kind}) verified on '{s}'."
+
+    if ctype == "unmerged_and_indent":
+        s = spec["sheet"]
+        if s not in wb_f.sheetnames:
+            return False, f"Worksheet '{s}' not found."
+        ws = wb_f[s]
+        unmerge_rng = spec["unmerge_range"].upper()
+        merged = [str(rng).upper() for rng in ws.merged_cells.ranges]
+        if unmerge_rng in merged:
+            return False, f"Range {unmerge_rng} is still merged on '{s}'."
+        min_indent = int(spec.get("min_indent", 1))
+        for coord in spec["indent_cells"]:
+            ind = ws[coord].alignment.indent if ws[coord].alignment and ws[coord].alignment.indent is not None else 0
+            if int(ind) < min_indent:
+                return False, f"{s}!{coord} indent is {ind}, expected at least {min_indent}."
+        return True, f"Range {unmerge_rng} unmerged and indent >= {min_indent} verified on '{s}'."
+
+    if ctype == "cell_format_match":
+        s = spec["sheet"]
+        if s not in wb_f.sheetnames:
+            return False, f"Worksheet '{s}' not found."
+        ws = wb_f[s]
+        src = ws[spec["source_cell"]]
+        src_fill_type = src.fill.fill_type if src.fill else None
+        src_fg = (src.fill.fgColor.rgb or src.fill.fgColor.theme) if src.fill and src.fill.fgColor else None
+        src_bold = bool(src.font and src.font.bold)
+        for coord in spec["target_cells"]:
+            tgt = ws[coord]
+            if tgt.value is None or str(tgt.value).strip() == "":
+                return False, f"{s}!{coord} text was cleared; copy formatting only."
+            tgt_fill_type = tgt.fill.fill_type if tgt.fill else None
+            tgt_fg = (tgt.fill.fgColor.rgb or tgt.fill.fgColor.theme) if tgt.fill and tgt.fill.fgColor else None
+            tgt_bold = bool(tgt.font and tgt.font.bold)
+            if src_fill_type not in (None, "none") and (tgt_fill_type != src_fill_type or tgt_fg != src_fg):
+                return False, f"{s}!{coord} fill formatting does not match {spec['source_cell']}."
+            if src_bold and not tgt_bold:
+                return False, f"{s}!{coord} font bold does not match {spec['source_cell']}."
+        return True, f"Cell formatting on {spec['target_cells']} matches {spec['source_cell']}."
 
     if ctype == "clear_formats":
         s = spec["sheet"]
@@ -1003,6 +1265,25 @@ def _check_single(
             return True, f"Hyperlink in {s}!{coord} -> '{combined.strip()}' verified."
         return False, f"Hyperlink in {s}!{coord} points to '{combined.strip()}', expected '{spec['target_contains']}'."
 
+    if ctype == "no_hyperlink":
+        s, coord = spec["sheet"], spec["cell"]
+        if s not in wb_f.sheetnames:
+            return False, f"Worksheet '{s}' not found."
+        ws = wb_f[s]
+        if ws[coord].hyperlink is not None:
+            return False, f"Hyperlink still exists in {s}!{coord}."
+        sx = sheet_xml_map.get(s)
+        s_root = _read_xml_from_zip(zf, sx) if sx else None
+        if s_root is not None:
+            for elem in s_root.iter():
+                if elem.tag.split("}")[-1] == "hyperlink" and _norm_ref(elem.attrib.get("ref", "")) == _norm_ref(coord):
+                    return False, f"Hyperlink XML still exists in {s}!{coord}."
+        if spec.get("keep_text"):
+            val = ws[coord].value
+            if val is None or str(val).strip() == "":
+                return False, f"{s}!{coord} text was deleted; remove the hyperlink only."
+        return True, f"Hyperlink removed from {s}!{coord} with text preserved."
+
     if ctype == "conditional_formatting":
         s = spec["sheet"]
         if s not in wb_f.sheetnames:
@@ -1019,6 +1300,8 @@ def _check_single(
                 if rule.type != exp_type:
                     continue
                 if "operator" in spec and rule.operator != spec["operator"]:
+                    continue
+                if "rank" in spec and int(getattr(rule, "rank", None) or 10) != int(spec["rank"]):
                     continue
                 if "formula_contains" in spec:
                     f_str = " ".join(str(x) for x in (rule.formula or []))
@@ -1051,6 +1334,8 @@ def _check_single(
                     if sub.attrib.get("type", "") != exp_type:
                         continue
                     if "operator" in spec and sub.attrib.get("operator", "") != spec["operator"]:
+                        continue
+                    if "rank" in spec and int(sub.attrib.get("rank", "10")) != int(spec["rank"]):
                         continue
                     if "formula_contains" in spec:
                         f_vals = [
@@ -1432,6 +1717,7 @@ def save_history(summary: Dict[str, Any], reports_dir: Path, html_path: Path) ->
             "passed_tasks": summary["passed_tasks"],
             "total_tasks": summary["total_tasks"],
             "passed_exam": summary["passed_exam"],
+            "domain_stats": summary["domain_stats"],
             "html_report": str(html_path),
         }
     )

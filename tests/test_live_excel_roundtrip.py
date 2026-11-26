@@ -383,6 +383,162 @@ def _solve_sr_p4(app, wb, _proj_dir: Path) -> None:
     ws_m.Range("A13:D13").ClearFormats()
 
 
+def _solve_e3_p1(app, wb, _proj_dir: Path) -> None:
+    ws = wb.Sheets("Staff")
+    # T1: PROPER(TRIM(B2))
+    ws.Range("D2:D9").Formula = "=PROPER(TRIM(B2))"
+    # T2: Remove hyperlink on Contacts!B3 keeping text
+    wb.Sheets("Contacts").Range("B3").Hyperlinks.Delete()
+    # T3: Set Column D width to 24
+    ws.Columns("D").ColumnWidth = 24
+    # T4: Header left &F, right &D
+    ws.PageSetup.LeftHeader = "&F"
+    ws.PageSetup.RightHeader = "&D"
+    # T5: Enable Show Formulas
+    ws.Activate()
+    app.ActiveWindow.DisplayFormulas = True
+
+
+def _solve_e3_p2(app, wb, _proj_dir: Path) -> None:
+    ws = wb.Sheets("Plans")
+    lo = ws.ListObjects("PlanTbl")
+    # T1: Banded Columns & Last Column on; Banded Rows & Filter Button off
+    lo.ShowTableStyleColumnStripes = True
+    lo.ShowTableStyleLastColumn = True
+    lo.ShowTableStyleRowStripes = False
+    lo.ShowAutoFilterDropDown = False
+    # T2: Add AnnualValue column in F1 with structured ref formula
+    ws.Range("F1").Value = "AnnualValue"
+    lo.Resize(ws.Range("A1:F11"))
+    ws.Range("F2:F11").Formula = "=[@Seats]*[@MonthlyFee]*12"
+    # T3: Total Row with COUNT in B12 and MAX in F12
+    lo.ShowTotals = True
+    lo.ListColumns(2).TotalsCalculation = 3  # xlTotalsCalculationCount
+    lo.ListColumns(6).TotalsCalculation = 6  # xlTotalsCalculationMax
+    # T4: Filter ActiveAccounts Seats > 100
+    lo_act = wb.Sheets("ActiveAccounts").ListObjects("AcctTbl")
+    lo_act.Range.AutoFilter(3, ">100")
+    # T5: Summary!B2 = SUM(PlanTbl[Seats])
+    wb.Sheets("Summary").Range("B2").Formula = "=SUM(PlanTbl[Seats])"
+
+
+def _solve_e3_p3(app, wb, _proj_dir: Path) -> None:
+    ws_s = wb.Sheets("Summary")
+    ws_e = wb.Sheets("Employees")
+    # T1: COUNT numeric scores
+    ws_s.Range("B2").Formula = "=COUNT(Employees!C2:C13)"
+    # T2: AVERAGEIFS
+    ws_s.Range("B3").Formula = '=AVERAGEIFS(Employees!D2:D13,Employees!B2:B13,"Engineering",Employees!E2:E13,"Yes")'
+    # T3: IF(AND(...))
+    ws_e.Range("F2:F13").Formula = '=IF(AND(C2>=85,E2="Yes"),"Eligible","Standard")'
+    # T4: SORT(UNIQUE(...))
+    ws_s.Range("D2").Formula2 = "=SORT(UNIQUE(Employees!B2:B13))"
+    # T5: Format Painter A1 -> D1
+    ws_s.Range("A1").Copy()
+    ws_s.Range("D1").PasteSpecial(-4122)  # xlPasteFormats
+    app.CutCopyMode = False
+
+
+def _solve_e3_p4(app, wb, _proj_dir: Path) -> None:
+    ws = wb.Sheets("Q1_Budget")
+    # T1: Unmerge A1:E1 and indent A3:A8 = 2
+    ws.Range("A1:E1").UnMerge()
+    ws.Range("A3:A8").IndentLevel = 2
+    # T2: Accounting 2 decimals on C3:C8
+    dec = app.DecimalSeparator
+    thou = app.ThousandsSeparator
+    ws.Range("C3:C8").NumberFormatLocal = (
+        f'_($* #{thou}##0{dec}00_);_($* (#{thou}##0{dec}00);_($* "-"??_);_(@_)'
+    )
+    # T3: Short Date on B3:B8
+    ws.Range("B3:B8").NumberFormatLocal = "m/d/yyyy"
+    # T4: Delete rows 10:11
+    ws.Rows("10:11").Delete()
+    # T5: Landscape on Q2_Draft and Q3_Draft
+    wb.Sheets("Q2_Draft").PageSetup.Orientation = 2
+    wb.Sheets("Q3_Draft").PageSetup.Orientation = 2
+
+
+def _solve_e3_p5(app, wb, _proj_dir: Path) -> None:
+    ws = wb.Sheets("Batches")
+    # T1: 3-Color Scale on C2:C13
+    ws.Range("C2:C13").FormatConditions.AddColorScale(3)
+    # T2: Icon Sets on D2:D13
+    ws.Range("D2:D13").FormatConditions.AddIconSetCondition()
+    # T3: Top 5 on E2:E13 and Duplicate Values on B2:B13
+    top_cf = ws.Range("E2:E13").FormatConditions.AddTop10()
+    top_cf.Rank = 5
+    dup_cf = ws.Range("B2:B13").FormatConditions.AddUniqueValues()
+    dup_cf.DupeUnique = 1  # xlDuplicate
+    # T4: Fit 1x1
+    ws.PageSetup.Zoom = False
+    ws.PageSetup.FitToPagesWide = 1
+    ws.PageSetup.FitToPagesTall = 1
+    # T5: Page Break Preview
+    ws.Activate()
+    app.ActiveWindow.View = 2  # xlPageBreakPreview
+
+
+def _solve_e3_p6(app, wb, _proj_dir: Path) -> None:
+    ws_c = wb.Sheets("Channels")
+    # T1: Switch Row/Column on Channels chart
+    ws_c.ChartObjects(1).Chart.PlotBy = 1  # xlRows
+    # T2: Add Profit series C1:C5 to Growth chart
+    ws_g = wb.Sheets("Growth")
+    ch2 = ws_g.ChartObjects(1).Chart
+    s = ch2.SeriesCollection().NewSeries()
+    s.Name = ws_g.Range("C1")
+    s.Values = ws_g.Range("C2:C5")
+    # T3: Axis titles Quarter (X) and USD (Y)
+    ax_x = ch2.Axes(1)
+    ax_x.HasTitle = True
+    ax_x.AxisTitle.Text = "Quarter"
+    ax_y = ch2.Axes(2)
+    ax_y.HasTitle = True
+    ax_y.AxisTitle.Text = "USD"
+    # T4: Chart Style + Alt Text
+    ch2.ChartStyle = 203
+    ws_g.ChartObjects(1).ShapeRange.AlternativeText = "Quarterly revenue and profit comparison"
+    # T5: Named range ChannelSpend + Growth!F2 = SUM(ChannelSpend)
+    wb.Names.Add("ChannelSpend", "=Channels!$B$2:$D$5")
+    ws_g.Range("F2").Formula = "=SUM(ChannelSpend)"
+
+
+def _solve_e3_p7(app, wb, _proj_dir: Path) -> None:
+    # T1: Stacked Column chart on Regions
+    ws_r = wb.Sheets("Regions")
+    co1 = ws_r.ChartObjects().Add(200, 50, 380, 260)
+    ch1 = co1.Chart
+    ch1.ChartType = 52  # xlColumnStacked
+    ch1.SetSourceData(ws_r.Range("A1:C5"))
+    ch1.HasTitle = True
+    ch1.ChartTitle.Text = "Regional Shipments"
+    # T2: 3-D Pie chart on Modes with Percentage Data Labels
+    ws_m = wb.Sheets("Modes")
+    co2 = ws_m.ChartObjects().Add(200, 50, 380, 260)
+    ch2 = co2.Chart
+    ch2.ChartType = -4102  # xl3DPie
+    ch2.SetSourceData(ws_m.Range("A1:B5"))
+    ch2.HasTitle = True
+    ch2.ChartTitle.Text = "Freight Mode Share"
+    ch2.ApplyDataLabels()
+    ch2.SeriesCollection(1).DataLabels().ShowPercentage = True
+    # T3: IF(OR(...)) on Orders!E2:E9
+    ws_o = wb.Sheets("Orders")
+    ws_o.Range("E2:E9").Formula = '=IF(OR(B2="Express",C2>500),"Priority","Standard")'
+    # T4: RANDBETWEEN + Paste Values on SampleAudit!A2:A7
+    ws_a = wb.Sheets("SampleAudit")
+    ws_a.Range("A2:A7").Formula = "=RANDBETWEEN(1000,9999)"
+    app.CalculateFull()
+    ws_a.Range("A2:A7").Copy()
+    ws_a.Range("A2").PasteSpecial(-4163)  # xlPasteValues
+    app.CutCopyMode = False
+    # T5: Delete comments on Orders & clear Document Properties
+    for c in list(ws_o.Comments):
+        c.Delete()
+    wb.RemoveDocumentInformation(8)
+
+
 SOLVERS = {
     "e1_p1": _solve_e1_p1,
     "e1_p2": _solve_e1_p2,
@@ -398,6 +554,13 @@ SOLVERS = {
     "e2_p5": _solve_e2_p5,
     "e2_p6": _solve_e2_p6,
     "e2_p7": _solve_e2_p7,
+    "e3_p1": _solve_e3_p1,
+    "e3_p2": _solve_e3_p2,
+    "e3_p3": _solve_e3_p3,
+    "e3_p4": _solve_e3_p4,
+    "e3_p5": _solve_e3_p5,
+    "e3_p6": _solve_e3_p6,
+    "e3_p7": _solve_e3_p7,
     "sr_p1": _solve_sr_p1,
     "sr_p2": _solve_sr_p2,
     "sr_p3": _solve_sr_p3,
@@ -457,10 +620,10 @@ class TestLiveExcelRoundTrip(unittest.TestCase):
                                 f"{proj['id']} {task_res['task_id']}: {task_res['details']}"
                             )
 
-            self.assertEqual(total_tasks, 90)
+            self.assertEqual(total_tasks, 125)
             self.assertEqual(
                 total_passed,
-                90,
+                125,
                 "Live Excel round-trip failures:\n" + "\n".join(failures),
             )
         finally:

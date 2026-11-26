@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sheetdrill"
-version = "1.1.0"
+version = "1.1.1"
 description = "Open-source interactive spreadsheet practice simulator and automated grader aligned with Excel 365 Associate (MO-210) objectives."
 readme = "README.md"
 license = { file = "LICENSE" }

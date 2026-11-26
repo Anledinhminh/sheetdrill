@@ -85,6 +85,26 @@ def _open_path_in_os(path: Path) -> None:
         webbrowser.open(path.as_uri())
 
 
+def _get_regional_separators() -> tuple[str, str]:
+    """Return (list_separator, decimal_separator) for the current OS user locale."""
+    if sys.platform != "win32":
+        return ",", "."
+    try:
+        import ctypes
+
+        kernel32 = ctypes.windll.kernel32
+        locale_user_default = 0x0400
+
+        def _read_locale(lctype: int, default: str) -> str:
+            buf = ctypes.create_unicode_buffer(16)
+            n = kernel32.GetLocaleInfoW(locale_user_default, lctype, buf, 16)
+            return buf.value if n > 0 and buf.value else default
+
+        return _read_locale(0x000C, ","), _read_locale(0x000E, ".")
+    except Exception:
+        return ",", "."
+
+
 def _infer_task_focus(task: dict) -> tuple[Optional[str], Optional[str]]:
     """Infer the primary visible worksheet and starting cell for a task."""
     for check in task.get("checks", []):
@@ -125,7 +145,10 @@ class TrainerBackend:
         self.lock = threading.Lock()
         self.app_hwnd: Optional[int] = None
 
-        if not (self.template_dir / "exam1" / "P1_Adventure_Tours.xlsx").exists():
+        if (
+            not (self.template_dir / "exam1" / "P1_Adventure_Tours.xlsx").exists()
+            or not (self.template_dir / "exam3" / "P1_Retail_Ops.xlsx").exists()
+        ):
             logger.info("Starter templates missing; generating clean-room workbooks...")
             generate_all(self.template_dir)
 
@@ -186,12 +209,32 @@ class TrainerBackend:
                 if force_reset or not dst.exists():
                     shutil.copy2(src, dst)
 
+    def _domain_summary(self, history: List[dict]) -> Dict[str, Dict[str, int]]:
+        """Aggregate domain mastery from the latest graded run per exam that includes domain_stats."""
+        latest_per_exam: Dict[str, dict] = {}
+        for entry in history:
+            eid = entry.get("exam_id")
+            if eid and isinstance(entry.get("domain_stats"), dict):
+                prev = latest_per_exam.get(eid)
+                if prev is None or entry.get("timestamp", "") >= prev.get("timestamp", ""):
+                    latest_per_exam[eid] = entry
+        agg: Dict[str, Dict[str, int]] = {code: {"passed": 0, "total": 0} for code in DOMAINS}
+        for entry in latest_per_exam.values():
+            ds = entry.get("domain_stats", {})
+            for code in DOMAINS:
+                st = ds.get(code)
+                if isinstance(st, dict):
+                    agg[code]["passed"] += int(st.get("passed", 0))
+                    agg[code]["total"] += int(st.get("total", 0))
+        return agg
+
     def get_catalog(self) -> dict:
         active_ws = [
             ex["id"] for ex in EXAMS if (self.workspace_dir / ex["id"]).exists()
         ]
         history = self._load_history()
         best_scores = self._best_scores()
+        list_sep, dec_sep = _get_regional_separators()
         return {
             "app_name": APP_NAME,
             "version": __version__,
@@ -202,6 +245,9 @@ class TrainerBackend:
             "history_count": len(history),
             "passed_exam_count": sum(1 for v in best_scores.values() if v.get("passed_exam")),
             "active_workspaces": active_ws,
+            "domain_summary": self._domain_summary(history),
+            "list_separator": list_sep,
+            "decimal_separator": dec_sep,
         }
 
     def dock_both(self, dock_height: int = 275, topmost: bool = False) -> None:

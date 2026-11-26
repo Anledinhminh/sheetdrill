@@ -44,8 +44,11 @@ class TestServer(unittest.TestCase):
         self.assertEqual(health["app"], "SheetDrill")
 
         catalog = json.loads(urllib.request.urlopen(f"{self.base_url}/api/catalog").read())
-        self.assertEqual(len(catalog["exams"]), 3)
+        self.assertEqual(len(catalog["exams"]), 4)
         self.assertEqual(len(catalog["domains"]), 5)
+        self.assertIn("list_separator", catalog)
+        self.assertIn("decimal_separator", catalog)
+        self.assertIn("domain_summary", catalog)
 
         for asset in ("/favicon.svg", "/icon.png", "/favicon.ico"):
             with urllib.request.urlopen(f"{self.base_url}{asset}") as resp:

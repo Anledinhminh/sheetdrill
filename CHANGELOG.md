@@ -5,6 +5,19 @@ All notable changes to **SheetDrill** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-11-26
+
+### Added
+- **Excel 365 Practice Exam 3 (`practice_exam_3`):** Added 7 clean-room projects (35 new tasks, expanding the bank to **125 tasks across 25 projects**) covering `PROPER`/`TRIM`, `COUNT` vs `COUNTA`, `AVERAGEIFS`, `IF(AND/OR)`, `SORT(UNIQUE)`, Show Formulas, Remove Hyperlink, Custom Headers (`&F`, `&D`), Column Width, Unmerge & Indent, Accounting/Short Date formats, Delete Rows, Multi-Sheet Grouping, 3-Color Scales, Icon Sets, Top 5 & Duplicate Values CF, Fit Sheet `1x1`, Page Break Preview, Table Options (`Banded Columns`, `Last Column`, `Filter Button`), Structured Row Formulas, `COUNT`/`MAX` Total Rows, Numeric Filters, Chart Switch Row/Column, Add Data Series, Axis Titles, Chart Styles, Stacked Column, and 3-D Pie Percentage Data Labels.
+- **Launcher & Training Mode UX:** Added **Domain Readiness (D1–D5)** summary bars on the dashboard (persisting `domain_stats` in `reports/history.json`), **Click-to-Copy** on quoted pills in Training Mode, and an automatic Windows **Regional List Separator** (`;` vs `,`) hint in the Help Drawer.
+- **Live-Excel 125-Task Verification:** Extended `tests/test_live_excel_roundtrip.py` to solve and verify all 125/125 tasks through real Microsoft Excel 365 COM.
+
+### Fixed
+- **Excel 365 Table `Filter Button` off (`hiddenButton="1"`):** Recognized `<autoFilter>` columns with `hiddenButton="1"` when Filter Button is disabled in Excel.
+- **Structured Row Formulas (`[[#This Row],[...]]`):** Accepted both `[@Col]` and OpenXML-serialized `Table[[#This Row],[Col]]` syntax in `range_formula` checks.
+- **Chart Style inspection (`xl/charts/style*.xml`):** Parsed linked `cs:chartStyle[@id]` alongside `<c14:style>` / `<c:style>` when verifying Chart Style updates.
+- **Short Date vs Long Date baseline:** Guarded `date_short` checks against long-date formats (`mmmm`/`dddd`).
+
 ## [1.1.0] - 2026-11-26
 
 ### Added

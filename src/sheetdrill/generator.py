@@ -5,6 +5,7 @@ for the SheetDrill — MO-210 Practice Simulator.
 
 from __future__ import annotations
 
+import datetime
 from pathlib import Path
 
 import openpyxl
@@ -12,6 +13,7 @@ from openpyxl.chart import BarChart, Reference
 from openpyxl.comments import Comment
 from openpyxl.formatting.rule import CellIsRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -41,7 +43,7 @@ def _style_header(ws, row: int, max_col: int) -> None:
 def _autofit(ws, extra: int = 4) -> None:
     for col in ws.columns:
         max_len = 0
-        col_letter = col[0].column_letter
+        col_letter = get_column_letter(col[0].column)
         for cell in col:
             val = "" if cell.value is None else str(cell.value)
             if val.startswith("="):
@@ -683,6 +685,277 @@ def build_exam2() -> None:
 
 
 # =============================================================================
+# PRACTICE EXAM 3 WORKBOOKS
+# =============================================================================
+def build_exam3() -> None:
+    # --- P1: Summit Retail Operations ---
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Staff"
+    ws.append(["EmpID", "MessyName", "Role", "CleanName"])
+    staff_rows = [
+        ["E101", "  maya   chen  ", "Store Lead", None],
+        ["E102", "liam  o'connor ", "Cashier", None],
+        ["E103", "  SOFIA   PATEL", "Supervisor", None],
+        ["E104", "noah   kim", "Associate", None],
+        ["E105", "  AVA  MORALES ", "Associate", None],
+        ["E106", "ethan   brooks", "Stock Clerk", None],
+        ["E107", " chloe  nguyen ", "Cashier", None],
+        ["E108", "mason   diaz", "Supervisor", None],
+    ]
+    for r in staff_rows:
+        ws.append(r)
+    _style_header(ws, 1, 4)
+    _autofit(ws)
+    ws.column_dimensions["D"].width = 14
+
+    ws_con = wb.create_sheet("Contacts")
+    ws_con.append(["Location", "SupportEmail", "Portal"])
+    ws_con.append(["Seattle HQ", "support@summitretail.example", "Internal"])
+    ws_con.append(["Online Help", "https://support.summitretail.example", "Public"])
+    ws_con["B3"].hyperlink = "https://support.summitretail.example"
+    ws_con["B3"].style = "Hyperlink"
+    _style_header(ws_con, 1, 3)
+    _autofit(ws_con)
+    _save(wb, "exam3/P1_Retail_Ops.xlsx")
+
+    # --- P2: CloudPulse Subscriptions ---
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Plans"
+    ws.append(["PlanID", "Client", "Seats", "MonthlyFee", "Tier"])
+    plan_rows = [
+        ["PL-01", "NorthStar Labs", 15, 20, "Pro"],
+        ["PL-02", "Vanguard Media", 40, 25, "Enterprise"],
+        ["PL-03", "Oakwood Clinic", 10, 20, "Starter"],
+        ["PL-04", "Beacon Logistics", 50, 30, "Enterprise"],
+        ["PL-05", "Redwood Studio", 20, 20, "Pro"],
+        ["PL-06", "Harbor Finance", 35, 25, "Enterprise"],
+        ["PL-07", "Crest Design", 12, 20, "Starter"],
+        ["PL-08", "Atlas Robotics", 45, 30, "Enterprise"],
+        ["PL-09", "Maple Retail", 18, 20, "Pro"],
+        ["PL-10", "Pacific Bio", 25, 25, "Pro"],
+    ]  # Total Seats = 270; AnnualValue max = 50*30*12 = 18000
+    for r in plan_rows:
+        ws.append(r)
+    _add_table(ws, "PlanTbl", "A1:E11")
+    _autofit(ws)
+
+    ws_act = wb.create_sheet("ActiveAccounts")
+    ws_act.append(["AccountID", "Company", "Seats", "Plan"])
+    for r in [
+        ["AC-01", "BluePeak Corp", 45, "Pro"],
+        ["AC-02", "MetroHealth", 120, "Enterprise"],
+        ["AC-03", "Solis Energy", 85, "Pro"],
+        ["AC-04", "Summit Bank", 210, "Enterprise"],
+        ["AC-05", "Alder Systems", 60, "Starter"],
+        ["AC-06", "Orion Freight", 150, "Enterprise"],
+        ["AC-07", "Canyon Bio", 95, "Pro"],
+        ["AC-08", "Vertex Media", 180, "Enterprise"],
+    ]:
+        ws_act.append(r)
+    _add_table(ws_act, "AcctTbl", "A1:D9")
+    _autofit(ws_act)
+
+    ws_sum = wb.create_sheet("Summary")
+    ws_sum.append(["Metric", "Value"])
+    _style_header(ws_sum, 1, 2)
+    ws_sum["A2"] = "Total Plan Seats"
+    ws_sum["B2"] = None
+    _autofit(ws_sum)
+    _save(wb, "exam3/P2_SaaS_Plans.xlsx")
+
+    # --- P3: Meridian HR Analytics ---
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Employees"
+    ws.append(["EmpID", "Department", "Score", "Salary", "Remote", "BonusStatus"])
+    emp_rows = [
+        ["EMP-01", "Engineering", 92, 110000, "Yes", None],
+        ["EMP-02", "Marketing", 88, 78000, "No", None],
+        ["EMP-03", "Engineering", "N/A", 95000, "No", None],
+        ["EMP-04", "Finance", 79, 86000, "Yes", None],
+        ["EMP-05", "Engineering", 86, 120000, "Yes", None],
+        ["EMP-06", "Sales", 91, 82000, "Yes", None],
+        ["EMP-07", "Marketing", 81, 74000, "Yes", None],
+        ["EMP-08", "Engineering", 90, 115000, "Yes", None],
+        ["EMP-09", "Finance", "N/A", 84000, "No", None],
+        ["EMP-10", "Sales", 84, 79000, "No", None],
+        ["EMP-11", "Operations", 87, 92000, "Yes", None],
+        ["EMP-12", "Operations", 76, 88000, "No", None],
+    ]
+    for r in emp_rows:
+        ws.append(r)
+    _style_header(ws, 1, 6)
+    _autofit(ws)
+
+    ws_sum = wb.create_sheet("Summary")
+    ws_sum["A1"] = "Metric"
+    ws_sum["B1"] = "Value"
+    _style_header(ws_sum, 1, 2)
+    ws_sum["A2"] = "Numeric Score Count"
+    ws_sum["A3"] = "Avg Remote Engineering Salary"
+    ws_sum["D1"] = "Departments"
+    _autofit(ws_sum)
+    _save(wb, "exam3/P3_HR_Analytics.xlsx")
+
+    # --- P4: Crestline Quarterly Budget ---
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Q1_Budget"
+    ws["A1"] = "Crestline Q1 Departmental Budget"
+    ws["A1"].font = TITLE_FONT
+    ws.merge_cells("A1:E1")
+    ws.append(["Department", "ReviewDate", "AllocatedUSD", "Owner", "Notes"])
+    _style_header(ws, 2, 5)
+    budget_rows = [
+        ["Engineering", datetime.date(2026, 1, 15), 145000, "A. Patel", "Approved"],
+        ["Marketing", datetime.date(2026, 1, 18), 68500, "M. Brooks", "Approved"],
+        ["Operations", datetime.date(2026, 1, 22), 92000, "C. Nguyen", "Approved"],
+        ["Finance", datetime.date(2026, 1, 25), 54200, "D. Kim", "Approved"],
+        ["Customer Care", datetime.date(2026, 1, 28), 61800, "E. Rossi", "Approved"],
+        ["IT Security", datetime.date(2026, 1, 30), 79500, "L. Chen", "Approved"],
+    ]
+    for r_idx, r in enumerate(budget_rows, 3):
+        ws.append(r)
+        ws.cell(row=r_idx, column=2).number_format = "mmmm d, yyyy"
+    ws["A10"] = "Obsolete Draft Line A"
+    ws["C10"] = 1200
+    ws["A11"] = "Obsolete Draft Line B"
+    ws["C11"] = 800
+    ws["A12"] = "Total Reserve"
+    ws["A12"].font = BOLD_FONT
+    ws["C12"] = 25000
+    _autofit(ws)
+
+    for sh_name in ("Q2_Draft", "Q3_Draft"):
+        ws_d = wb.create_sheet(sh_name)
+        ws_d.append(["Category", "PlannedAmount", "Quarter", "Status"])
+        ws_d.append(["Cloud Infrastructure", 48000, sh_name[:2], "Draft"])
+        ws_d.append(["Staff Training", 19500, sh_name[:2], "Draft"])
+        _style_header(ws_d, 1, 4)
+        _autofit(ws_d)
+    _save(wb, "exam3/P4_Budget_Prep.xlsx")
+
+    # --- P5: Vertex Quality Assurance ---
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Batches"
+    ws.append(["BatchID", "LotCode", "DefectRate", "PassScore", "OutputUnits"])
+    qa_rows = [
+        ["B-01", "LOT-10", 0.02, 96, 840],
+        ["B-02", "LOT-20", 0.08, 82, 510],
+        ["B-03", "LOT-30", 0.01, 99, 980],
+        ["B-04", "LOT-10", 0.05, 89, 720],
+        ["B-05", "LOT-40", 0.11, 74, 430],
+        ["B-06", "LOT-50", 0.03, 94, 890],
+        ["B-07", "LOT-60", 0.07, 85, 640],
+        ["B-08", "LOT-20", 0.04, 91, 760],
+        ["B-09", "LOT-70", 0.12, 72, 420],
+        ["B-10", "LOT-80", 0.02, 97, 930],
+        ["B-11", "LOT-90", 0.06, 88, 690],
+        ["B-12", "LOT-95", 0.09, 79, 550],
+    ]
+    for r in qa_rows:
+        ws.append(r)
+    _style_header(ws, 1, 5)
+    _autofit(ws)
+    _save(wb, "exam3/P5_Quality_Audit.xlsx")
+
+    # --- P6: Lumina Marketing Campaigns ---
+    wb = openpyxl.Workbook()
+    ws_ch = wb.active
+    ws_ch.title = "Channels"
+    ws_ch.append(["Quarter", "Email", "Social", "Search"])
+    for r in [
+        ["Q1", 1000, 1500, 2000],
+        ["Q2", 1200, 1600, 2200],
+        ["Q3", 1100, 1700, 2100],
+        ["Q4", 1400, 1900, 2500],
+    ]:  # Total B2:D5 = 20200
+        ws_ch.append(r)
+    _style_header(ws_ch, 1, 4)
+    ch1 = BarChart()
+    ch1.type = "col"
+    ch1.title = "Campaign Spend by Channel"
+    ch1.add_data(Reference(ws_ch, min_col=2, max_col=4, min_row=1, max_row=5), titles_from_data=True)
+    ch1.set_categories(Reference(ws_ch, min_col=1, min_row=2, max_row=5))
+    ws_ch.add_chart(ch1, "F2")
+    _autofit(ws_ch)
+
+    ws_gr = wb.create_sheet("Growth")
+    ws_gr.append(["Quarter", "Revenue", "Profit", "", "Metric", "Value"])
+    for r in [
+        ["Q1", 42000, 12000],
+        ["Q2", 48000, 15500],
+        ["Q3", 53000, 17200],
+        ["Q4", 64000, 22400],
+    ]:
+        ws_gr.append(r)
+    ws_gr["E2"] = "Total Channel Spend"
+    ws_gr["F2"] = None
+    _style_header(ws_gr, 1, 3)
+    ch2 = BarChart()
+    ch2.type = "col"
+    ch2.title = "Quarterly Growth"
+    ch2.add_data(Reference(ws_gr, min_col=2, min_row=1, max_row=5), titles_from_data=True)
+    ch2.set_categories(Reference(ws_gr, min_col=1, min_row=2, max_row=5))
+    ws_gr.add_chart(ch2, "E5")
+    _autofit(ws_gr)
+    _save(wb, "exam3/P6_Marketing_Charts.xlsx")
+
+    # --- P7: HarborLine Supply Chain ---
+    wb = openpyxl.Workbook()
+    wb.properties.creator = "Supply Draft"
+    wb.properties.title = "HarborLine Draft"
+    wb.properties.subject = "Internal Logistics"
+
+    ws_reg = wb.active
+    ws_reg.title = "Regions"
+    ws_reg.append(["Region", "Air", "Sea"])
+    for r in [
+        ["North", 120, 340],
+        ["South", 95, 280],
+        ["East", 160, 410],
+        ["West", 140, 360],
+    ]:
+        ws_reg.append(r)
+    _style_header(ws_reg, 1, 3)
+    _autofit(ws_reg)
+
+    ws_mod = wb.create_sheet("Modes")
+    ws_mod.append(["Mode", "Shipments"])
+    for r in [["Ocean", 520], ["Air", 210], ["Rail", 165], ["Truck", 305]]:
+        ws_mod.append(r)
+    _style_header(ws_mod, 1, 2)
+    _autofit(ws_mod)
+
+    ws_ord = wb.create_sheet("Orders")
+    ws_ord.append(["OrderID", "Region", "WeightKg", "Carrier", "PriorityFlag"])
+    for r in [
+        ["HL-101", "Express", 180, "AeroJet", None],
+        ["HL-102", "Standard", 240, "BlueSea", None],
+        ["HL-103", "Standard", 620, "BlueSea", None],
+        ["HL-104", "Express", 540, "AeroJet", None],
+        ["HL-105", "Standard", 310, "RailLink", None],
+        ["HL-106", "Express", 95, "AeroJet", None],
+        ["HL-107", "Standard", 780, "BlueSea", None],
+        ["HL-108", "Standard", 495, "RailLink", None],
+    ]:
+        ws_ord.append(r)
+    _style_header(ws_ord, 1, 5)
+    ws_ord["A2"].comment = Comment("Check priority cutoff.", "LogisticsLead")
+    ws_ord["D4"].comment = Comment("Confirm carrier slot.", "LogisticsLead")
+    _autofit(ws_ord)
+
+    ws_aud = wb.create_sheet("SampleAudit")
+    ws_aud["A1"] = "AuditTicketID"
+    _style_header(ws_aud, 1, 1)
+    _autofit(ws_aud)
+    _save(wb, "exam3/P7_Supply_Chain.xlsx")
+
+
+# =============================================================================
 # SKILL REVIEW — HIGH-TRAP MO-210 WORKBOOKS
 # =============================================================================
 def build_skill_review() -> None:
@@ -871,6 +1144,7 @@ def generate_all(template_dir: Path | None = None) -> Path:
         TEMPLATE_DIR = Path(template_dir)
     build_exam1()
     build_exam2()
+    build_exam3()
     build_skill_review()
     return TEMPLATE_DIR
 
