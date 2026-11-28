@@ -5,6 +5,15 @@ All notable changes to **SheetDrill** will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-11-28
+
+### Changed
+- **Linear Precision UI/UX Redesign (`web/index.html`):** Rebuilt Light and Dark themes on a neutral Zinc palette with hairline borders, subtle dual-layer shadows, inner top highlights, and `tabular-nums` alignment across timers, counters, KPIs, and score breakdowns.
+- **2-Column Bento Launcher Dashboard:** Upgraded the dashboard to display the KPI strip alongside the D1–D5 Domain Readiness summary and arranged all 5 practice sets into a compact 2-column Bento grid.
+- **Unified Exam Command Deck:** Merged the top bar and task strip into a single streamlined 40px top command rail with inline task pills (`Ov`, `T1..T5`) and moved secondary window/workspace actions (`Snap Windows`, `Always on Top`, `Bar Height`, `Toggle Theme`, `Open Project Folder`, `Keyboard Shortcuts`, `Restart Project`) into a clean utilities popover (`⋯`), reclaiming vertical height for reading prompts.
+- **Grading Busy Feedback & Active Report Filters:** Added explicit disabled/progress labels (`Checking...`, `Grading...`) while Excel saves and grades, plus active visual state styling on Score Report task filters.
+- **Synced Standalone HTML Score Report (`grader.py`):** Updated the exported HTML score report stylesheet to match the Linear Precision palette.
+
 ## [1.1.2] - 2026-11-26
 
 ### Added

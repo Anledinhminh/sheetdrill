@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from sheetdrill import __version__
 from sheetdrill.server import TrainerBackend, make_handler, pick_free_port
 
 
@@ -38,10 +39,13 @@ class TestServer(unittest.TestCase):
         html = urllib.request.urlopen(f"{self.base_url}/").read().decode("utf-8")
         self.assertIn("SheetDrill", html)
         self.assertIn("Not affiliated with or endorsed by Microsoft", html)
+        self.assertIn("util-menu", html)
+        self.assertIn("domain-readiness", html)
 
         health = json.loads(urllib.request.urlopen(f"{self.base_url}/api/health").read())
         self.assertTrue(health["ok"])
         self.assertEqual(health["app"], "SheetDrill")
+        self.assertEqual(health["version"], __version__)
 
         catalog = json.loads(urllib.request.urlopen(f"{self.base_url}/api/catalog").read())
         self.assertEqual(len(catalog["exams"]), 5)

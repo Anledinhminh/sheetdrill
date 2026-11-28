@@ -1761,29 +1761,29 @@ def export_html_report(summary: Dict[str, Any], reports_dir: Path) -> Path:
 <meta charset="utf-8">
 <title>Score Report — {html.escape(summary['exam_title'])}</title>
 <style>
-  body {{ font-family: "Segoe UI", Arial, sans-serif; background:#f3f6fb; color:#1e293b; margin:0; padding:32px; }}
-  .container {{ max-width:980px; margin:0 auto; background:#fff; border-radius:12px; box-shadow:0 4px 20px rgba(15,23,42,.08); overflow:hidden; }}
-  .header {{ background:#0f294a; color:#fff; padding:28px 32px; display:flex; justify-content:space-between; align-items:center; }}
-  .header h1 {{ margin:0 0 6px; font-size:22px; }}
-  .header p {{ margin:0; color:#cbd5e1; font-size:13px; }}
-  .score-box {{ text-align:right; }}
-  .score-num {{ font-size:36px; font-weight:700; line-height:1; }}
-  .status-pill {{ display:inline-block; margin-top:6px; padding:4px 14px; border-radius:999px; font-size:12px; font-weight:700; background:{status_bg}; color:{status_color}; }}
-  .body {{ padding:28px 32px; }}
-  table {{ width:100%; border-collapse:collapse; margin-bottom:28px; }}
-  th, td {{ padding:10px 8px; border-bottom:1px solid #e2e8f0; font-size:14px; }}
-  th {{ text-align:left; color:#475569; font-size:12px; text-transform:uppercase; }}
+  body {{ font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif; background:#f7f7f8; color:#09090b; margin:0; padding:32px; -webkit-font-smoothing:antialiased; }}
+  .container {{ max-width:980px; margin:0 auto; background:#ffffff; border:1px solid #e4e4e7; border-radius:12px; box-shadow:0 1px 2px rgba(9,9,11,.04), 0 6px 20px rgba(9,9,11,.03); overflow:hidden; }}
+  .header {{ background:#ffffff; color:#09090b; padding:24px 32px; border-bottom:1px solid #e4e4e7; display:flex; justify-content:space-between; align-items:center; gap:20px; }}
+  .header h1 {{ margin:0 0 6px; font-size:20px; font-weight:800; letter-spacing:-0.02em; }}
+  .header p {{ margin:0; color:#71717a; font-size:13px; }}
+  .score-box {{ text-align:right; font-variant-numeric:tabular-nums; }}
+  .score-num {{ font-size:34px; font-weight:800; line-height:1; letter-spacing:-0.025em; }}
+  .status-pill {{ display:inline-block; margin-top:6px; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:700; background:{status_bg}; color:{status_color}; }}
+  .body {{ padding:26px 32px; }}
+  table {{ width:100%; border-collapse:collapse; margin-bottom:28px; font-variant-numeric:tabular-nums; }}
+  th, td {{ padding:10px 8px; border-bottom:1px solid #e4e4e7; font-size:14px; }}
+  th {{ text-align:left; color:#71717a; font-size:11.5px; text-transform:uppercase; letter-spacing:0.05em; }}
   .project-block {{ margin-bottom:24px; }}
-  .project-block h3 {{ margin:0 0 12px; padding-bottom:6px; border-bottom:2px solid #0f294a; font-size:16px; color:#0f294a; }}
-  .project-block h3 span {{ font-weight:400; color:#64748b; font-size:14px; }}
-  .task-card {{ border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px; margin-bottom:10px; background:#fafcff; }}
+  .project-block h3 {{ margin:0 0 12px; padding-bottom:6px; border-bottom:1px solid #e4e4e7; font-size:15.5px; color:#09090b; font-weight:700; }}
+  .project-block h3 span {{ font-weight:500; color:#71717a; font-size:13px; font-variant-numeric:tabular-nums; }}
+  .task-card {{ border:1px solid #e4e4e7; border-radius:9px; padding:12px 16px; margin-bottom:10px; background:#fafafa; }}
   .task-head {{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }}
-  .badge {{ padding:2px 9px; border-radius:4px; font-size:11px; font-weight:700; }}
-  .dom-tag {{ font-size:11px; color:#475569; background:#e2e8f0; padding:2px 7px; border-radius:4px; }}
-  .prompt {{ margin:4px 0 8px; font-size:14px; }}
-  .diag {{ margin:0; padding-left:18px; font-size:12.5px; color:#475569; }}
-  details {{ margin-top:8px; font-size:13px; color:#0f294a; }}
-  summary {{ cursor:pointer; font-weight:600; }}
+  .badge {{ padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; }}
+  .dom-tag {{ font-size:11px; font-weight:600; color:#047857; background:#ecfdf5; border:1px solid #a7f3d0; padding:2px 7px; border-radius:5px; }}
+  .prompt {{ margin:4px 0 8px; font-size:14px; line-height:1.55; color:#09090b; }}
+  .diag {{ margin:0; padding-left:18px; font-size:12.5px; color:#52525b; }}
+  details {{ margin-top:8px; font-size:13px; color:#047857; }}
+  summary {{ cursor:pointer; font-weight:700; }}
 </style>
 </head>
 <body>
